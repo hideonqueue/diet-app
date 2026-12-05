@@ -8,7 +8,7 @@ import '../models/meal_log.dart';
 import '../services/calorie_calculator.dart';
 import '../services/report_service.dart';
 
-/// Daily / Weekly / Monthly calorie reports.
+/// Daily / Weekly / Monthly calorie and macro reports.
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
 
@@ -18,7 +18,7 @@ class ReportsScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Calorie Reports'),
+          title: const Text('Reports'),
           bottom: const TabBar(
             tabs: [Tab(text: 'Daily'), Tab(text: 'Weekly'), Tab(text: 'Monthly')],
           ),
@@ -132,6 +132,8 @@ class _ReportViewState extends State<ReportView> {
 
 String _fmtServings(double s) => s == s.roundToDouble() ? s.toInt().toString() : s.toString();
 
+String _pct(double share) => '${(share * 100).round()}%';
+
 class _DailyBody extends StatelessWidget {
   const _DailyBody({required this.report});
   final CalorieReport report;
@@ -139,7 +141,8 @@ class _DailyBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const goal = CalorieCalculator.defaultDailyGoal;
-    final total = report.totalCalories;
+    final n = report.totals;
+    final total = n.calories;
     final diff = CalorieCalculator.remaining(goal: goal, consumed: total);
     final progress = math.min(CalorieCalculator.progress(consumed: total, goal: goal), 1.0);
 
@@ -155,6 +158,27 @@ class _DailyBody extends StatelessWidget {
           diff >= 0 ? '${diff.round()} kcal remaining' : '${(-diff).round()} kcal over goal',
           style: TextStyle(color: diff >= 0 ? null : Colors.orange),
         ),
+        const Divider(height: 32),
+        Text('Macros', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _Stat(label: 'Protein', value: formatGrams(n.proteinG)),
+            _Stat(label: 'Carbs', value: formatGrams(n.carbsG)),
+            _Stat(label: 'Fat', value: formatGrams(n.fatG)),
+          ],
+        ),
+        if (n.macroKcal > 0) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              'Energy split: Protein ${_pct(n.proteinShare)} · '
+              'Carbs ${_pct(n.carbsShare)} · Fat ${_pct(n.fatShare)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
         const Divider(height: 32),
         Text('By meal', style: Theme.of(context).textTheme.titleSmall),
         for (final type in MealType.values)
@@ -175,7 +199,11 @@ class _DailyBody extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text('${log.foodName} × ${_fmtServings(log.servings)}'),
-            subtitle: Text('${log.mealType.label} · ${DateFormat.jm().format(log.loggedAt)}'),
+            subtitle: Text(
+              '${log.mealType.label} · ${DateFormat.jm().format(log.loggedAt)}\n'
+              'P ${formatGrams(log.proteinG)} · C ${formatGrams(log.carbsG)} · F ${formatGrams(log.fatG)}',
+            ),
+            isThreeLine: true,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -200,6 +228,7 @@ class _RangeBody extends StatelessWidget {
   Widget build(BuildContext context) {
     const goal = CalorieCalculator.defaultDailyGoal;
     final daysOver = report.days.where((d) => d.calories > goal).length;
+    final avg = report.averageNutrientsPerLoggedDay;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -210,6 +239,17 @@ class _RangeBody extends StatelessWidget {
             _Stat(label: 'Total', value: '${report.totalCalories.round()} kcal'),
             _Stat(label: 'Avg / logged day', value: '${report.averagePerLoggedDay.round()} kcal'),
             _Stat(label: 'Days over goal', value: '$daysOver'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text('Average macros per logged day', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _Stat(label: 'Protein', value: formatGrams(avg.proteinG)),
+            _Stat(label: 'Carbs', value: formatGrams(avg.carbsG)),
+            _Stat(label: 'Fat', value: formatGrams(avg.fatG)),
           ],
         ),
         const SizedBox(height: 24),

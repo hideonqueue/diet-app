@@ -33,12 +33,19 @@ class CalorieReport {
 
   double get totalCalories => CalorieCalculator.total(logs);
 
+  /// Calories + protein + carbs + fat for the whole period.
+  Nutrients get totals => CalorieCalculator.totalNutrients(logs);
+
   int get daysLogged => days.where((d) => d.calories > 0).length;
 
   /// Average over days that have at least one entry. Days with nothing logged
   /// are left out, otherwise forgetting to log would look like fasting.
   double get averagePerLoggedDay =>
       daysLogged == 0 ? 0 : totalCalories / daysLogged;
+
+  /// Same idea as [averagePerLoggedDay], for calories and macros together.
+  Nutrients get averageNutrientsPerLoggedDay =>
+      daysLogged == 0 ? Nutrients.zero : totals.scaled(1 / daysLogged);
 
   Map<MealType, double> get caloriesByMealType {
     final result = <MealType, double>{};

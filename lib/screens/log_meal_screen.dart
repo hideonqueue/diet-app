@@ -75,7 +75,11 @@ class _LogMealScreenState extends State<LogMealScreen> {
                     final food = foods[i];
                     return ListTile(
                       title: Text(food.name),
-                      subtitle: Text('${food.serving} · ${food.category}'),
+                      subtitle: Text(
+                        '${food.serving} · P ${formatGrams(food.proteinG)}'
+                        ' · C ${formatGrams(food.carbsG)}'
+                        ' · F ${formatGrams(food.fatG)}',
+                      ),
                       trailing: Text('${food.caloriesPerServing.round()} kcal'),
                       onTap: () => _openLogDialog(food),
                     );
@@ -111,10 +115,8 @@ class _LogDialogState extends State<_LogDialog> {
     return MealType.snack;
   }
 
-  double get _totalCalories => CalorieCalculator.forPortion(
-        caloriesPerServing: widget.food.caloriesPerServing,
-        servings: _servings,
-      );
+  Nutrients get _nutrients =>
+      CalorieCalculator.forPortionNutrients(widget.food, _servings);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -128,11 +130,15 @@ class _LogDialogState extends State<_LogDialog> {
 
   Future<void> _save() async {
     final now = DateTime.now();
+    final n = _nutrients;
     final log = MealLog(
       foodId: widget.food.id!,
       foodName: widget.food.name,
       servings: _servings,
-      calories: _totalCalories,
+      calories: n.calories,
+      proteinG: n.proteinG,
+      carbsG: n.carbsG,
+      fatG: n.fatG,
       mealType: _mealType,
       loggedAt: DateTime(_date.year, _date.month, _date.day, now.hour, now.minute),
     );
@@ -144,6 +150,7 @@ class _LogDialogState extends State<_LogDialog> {
   @override
   Widget build(BuildContext context) {
     final food = widget.food;
+    final n = _nutrients;
     return AlertDialog(
       title: Text(food.name),
       content: Column(
@@ -182,8 +189,13 @@ class _LogDialogState extends State<_LogDialog> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Total: ${_totalCalories.round()} kcal',
+            'Total: ${n.calories.round()} kcal',
             style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            'Protein ${formatGrams(n.proteinG)} · '
+            'Carbs ${formatGrams(n.carbsG)} · '
+            'Fat ${formatGrams(n.fatG)}',
           ),
         ],
       ),
