@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/intro_screen.dart';
 import 'screens/log_meal_screen.dart';
 import 'screens/reports_screen.dart';
 
@@ -16,7 +17,7 @@ class DietApp extends StatelessWidget {
     return MaterialApp(
       title: 'Diet & Nutrition',
       theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true),
-      home: const HomeShell(),
+      home: const IntroScreen(next: HomeShell()),
     );
   }
 }
