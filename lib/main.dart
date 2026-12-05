@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'screens/log_meal_screen.dart';
 import 'screens/reports_screen.dart';
