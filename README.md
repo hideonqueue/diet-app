@@ -1,16 +1,13 @@
-# diet_app
 # Diet App
 
 A Flutter app for logging meals and tracking calorie and macronutrient intake, built around common Singapore hawker and kopitiam foods.
 
 Pick a food, set the number of servings, and the app works out calories, protein, carbs and fat. Daily, weekly and monthly reports then show how your intake compares to your goal.
 
-<!-- Add screenshots here, e.g.
 <p>
-  <img src="docs/log-screen.png" width="240" alt="Log a meal">
-  <img src="docs/reports-screen.png" width="240" alt="Daily report">
+  <img src="docs/log-screen.jpg" width="240" alt="Log a meal">
+  <img src="docs/reports-screen.jpg" width="240" alt="Daily report">
 </p>
--->
 
 ## Features
 
