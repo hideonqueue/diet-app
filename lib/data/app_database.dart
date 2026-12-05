@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/food_item.dart';
 import '../models/meal_log.dart';
+import 'seed_foods.dart';
 
 /// Single access point to the local SQLite database.
 class AppDatabase {
@@ -11,7 +12,9 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   /// Version 1: calories only. Version 2: adds protein, carbs and fat.
-  static const int _dbVersion = 2;
+  /// Version 3: adds more starter foods (see seed_foods.dart).
+  /// Raise this number whenever you add foods to seedFoods.
+  static const int _dbVersion = 3;
 
   /// Bumps every time meal logs change, so screens (e.g. reports) can refresh.
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
@@ -58,7 +61,7 @@ class AppDatabase {
     await db.execute('CREATE INDEX idx_meal_logs_logged_at ON meal_logs(logged_at)');
 
     final batch = db.batch();
-    for (final food in _seedFoods) {
+    for (final food in seedFoods) {
       batch.insert('foods', food);
     }
     await batch.commit(noResult: true);
@@ -77,7 +80,7 @@ class AppDatabase {
       }
 
       // 2. Fill in the macros for the starter foods.
-      for (final food in _seedFoods) {
+      for (final food in seedFoods) {
         await db.update(
           'foods',
           {'protein': food['protein'], 'carbs': food['carbs'], 'fat': food['fat']},
@@ -93,6 +96,30 @@ class AppDatabase {
           UPDATE meal_logs SET $col = servings * COALESCE(
             (SELECT f.$col FROM foods f WHERE f.id = meal_logs.food_id), 0)''');
       }
+    }
+
+    if (oldVersion < 3) {
+      // Add any starter food the phone doesn't have yet. Matched by name, so
+      // existing foods (and everything already logged) are left untouched.
+      final batch = db.batch();
+      for (final food in seedFoods) {
+        batch.rawInsert(
+          'INSERT INTO foods(name, category, serving, calories, protein, carbs, fat) '
+          'SELECT ?, ?, ?, ?, ?, ?, ? '
+          'WHERE NOT EXISTS (SELECT 1 FROM foods WHERE name = ?)',
+          [
+            food['name'],
+            food['category'],
+            food['serving'],
+            food['calories'],
+            food['protein'],
+            food['carbs'],
+            food['fat'],
+            food['name'],
+          ],
+        );
+      }
+      await batch.commit(noResult: true);
     }
   }
 
@@ -135,23 +162,4 @@ class AppDatabase {
     );
     return rows.map(MealLog.fromMap).toList();
   }
-
-  // PLACEHOLDER values per serving (approximate, for development only).
-  // Calories, protein, carbs and fat in grams. Replace with verified figures
-  // from your dataset (e.g. HPB's Energy & Nutrient Composition of Foods
-  // database) before the final demo.
-  static const List<Map<String, Object>> _seedFoods = [
-    {'name': 'Chicken rice', 'category': 'Rice', 'serving': '1 plate', 'calories': 600.0, 'protein': 25.0, 'carbs': 80.0, 'fat': 20.0},
-    {'name': 'Nasi lemak', 'category': 'Rice', 'serving': '1 plate', 'calories': 650.0, 'protein': 18.0, 'carbs': 84.0, 'fat': 27.0},
-    {'name': 'Laksa', 'category': 'Noodles', 'serving': '1 bowl', 'calories': 590.0, 'protein': 21.0, 'carbs': 61.0, 'fat': 29.0},
-    {'name': 'Char kway teow', 'category': 'Noodles', 'serving': '1 plate', 'calories': 740.0, 'protein': 20.0, 'carbs': 88.0, 'fat': 34.0},
-    {'name': 'Bak chor mee', 'category': 'Noodles', 'serving': '1 bowl', 'calories': 500.0, 'protein': 24.0, 'carbs': 62.0, 'fat': 17.0},
-    {'name': 'Wanton noodles', 'category': 'Noodles', 'serving': '1 plate', 'calories': 410.0, 'protein': 18.0, 'carbs': 58.0, 'fat': 12.0},
-    {'name': 'Mee goreng', 'category': 'Noodles', 'serving': '1 plate', 'calories': 660.0, 'protein': 22.0, 'carbs': 88.0, 'fat': 24.0},
-    {'name': 'Roti prata (plain)', 'category': 'Bread', 'serving': '1 piece', 'calories': 200.0, 'protein': 4.0, 'carbs': 28.0, 'fat': 8.0},
-    {'name': 'Kaya toast', 'category': 'Bread', 'serving': '2 slices', 'calories': 300.0, 'protein': 7.0, 'carbs': 43.0, 'fat': 11.0},
-    {'name': 'Soft-boiled egg', 'category': 'Egg', 'serving': '1 egg', 'calories': 70.0, 'protein': 6.0, 'carbs': 0.5, 'fat': 5.0},
-    {'name': 'Teh tarik', 'category': 'Drinks', 'serving': '1 cup', 'calories': 120.0, 'protein': 3.0, 'carbs': 18.0, 'fat': 4.0},
-    {'name': 'Kopi (with milk and sugar)', 'category': 'Drinks', 'serving': '1 cup', 'calories': 100.0, 'protein': 2.0, 'carbs': 15.0, 'fat': 3.5},
-  ];
 }

@@ -31,9 +31,8 @@ class _LogMealScreenState extends State<LogMealScreen> {
       builder: (_) => _LogDialog(food: food),
     );
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${food.name} logged')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${food.name} logged')));
     }
   }
 
@@ -70,7 +69,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
                 }
                 return ListView.separated(
                   itemCount: foods.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final food = foods[i];
                     return ListTile(
@@ -140,7 +139,13 @@ class _LogDialogState extends State<_LogDialog> {
       carbsG: n.carbsG,
       fatG: n.fatG,
       mealType: _mealType,
-      loggedAt: DateTime(_date.year, _date.month, _date.day, now.hour, now.minute),
+      loggedAt: DateTime(
+        _date.year,
+        _date.month,
+        _date.day,
+        now.hour,
+        now.minute,
+      ),
     );
     await AppDatabase.instance.insertMealLog(log);
     if (!mounted) return;
@@ -157,14 +162,18 @@ class _LogDialogState extends State<_LogDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('1 serving = ${food.serving} (${food.caloriesPerServing.round()} kcal)'),
+          Text(
+            '1 serving = ${food.serving} (${food.caloriesPerServing.round()} kcal)',
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
               const Text('Servings'),
               IconButton(
                 icon: const Icon(Icons.remove_circle_outline),
-                onPressed: _servings > 0.5 ? () => setState(() => _servings -= 0.5) : null,
+                onPressed: _servings > 0.5
+                    ? () => setState(() => _servings -= 0.5)
+                    : null,
               ),
               Text(_servings.toString()),
               IconButton(
@@ -200,7 +209,10 @@ class _LogDialogState extends State<_LogDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
         FilledButton(onPressed: _save, child: const Text('Save')),
       ],
     );
