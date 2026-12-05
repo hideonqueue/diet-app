@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../data/app_database.dart';
 import '../models/meal_log.dart';
 import '../services/calorie_calculator.dart';
+import '../services/goal_calculator.dart';
 import '../services/report_service.dart';
 
 /// Daily / Weekly / Monthly calorie and macro reports.
@@ -140,7 +141,7 @@ class _DailyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const goal = CalorieCalculator.defaultDailyGoal;
+    final goal = report.targets.calorieGoal;
     final n = report.totals;
     final total = n.calories;
     final diff = CalorieCalculator.remaining(goal: goal, consumed: total);
@@ -150,7 +151,8 @@ class _DailyBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text('${total.round()} kcal', style: Theme.of(context).textTheme.headlineMedium),
-        Text('Goal: ${goal.round()} kcal'),
+        Text('Goal: ${goal.round()} kcal${report.targets.isPersonalised ? " (personal)" : ""}'),
+        if (!report.targets.isPersonalised) const _GoalNote(),
         const SizedBox(height: 8),
         LinearProgressIndicator(value: progress, minHeight: 10),
         const SizedBox(height: 8),
@@ -169,6 +171,10 @@ class _DailyBody extends StatelessWidget {
             _Stat(label: 'Fat', value: formatGrams(n.fatG)),
           ],
         ),
+        if (report.targets.proteinTargetG != null) ...[
+          const SizedBox(height: 12),
+          _ProteinProgress(consumed: n.proteinG, target: report.targets.proteinTargetG!),
+        ],
         if (n.macroKcal > 0) ...[
           const SizedBox(height: 8),
           Center(
@@ -226,7 +232,7 @@ class _RangeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const goal = CalorieCalculator.defaultDailyGoal;
+    final goal = report.targets.calorieGoal;
     final daysOver = report.days.where((d) => d.calories > goal).length;
     final avg = report.averageNutrientsPerLoggedDay;
 
@@ -252,12 +258,78 @@ class _RangeBody extends StatelessWidget {
             _Stat(label: 'Fat', value: formatGrams(avg.fatG)),
           ],
         ),
+        if (report.targets.proteinTargetG != null && report.daysLogged > 0) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              'Protein target: ${report.targets.proteinTargetG!.round()} g a day. '
+              'Your average is ${_proteinStatusLabel(GoalCalculator.proteinStatus(consumedG: avg.proteinG, targetG: report.targets.proteinTargetG!)).toLowerCase()}.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+        if (!report.targets.isPersonalised) ...[
+          const SizedBox(height: 8),
+          const _GoalNote(),
+        ],
         const SizedBox(height: 24),
         DayBarChart(days: report.days, goal: goal),
         const SizedBox(height: 8),
         Text(
           'Red line = daily goal (${goal.round()} kcal). Orange bars are over the goal.\n'
           'Days logged: ${report.daysLogged} of ${report.days.length}.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+String _proteinStatusLabel(ProteinStatus s) => switch (s) {
+      ProteinStatus.below => 'Below target',
+      ProteinStatus.within => 'Within target',
+      ProteinStatus.above => 'Above target',
+    };
+
+/// Shown while the user hasn't filled in their profile yet.
+class _GoalNote extends StatelessWidget {
+  const _GoalNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'Using the standard 2000 kcal goal. Add your details in the Profile tab '
+      'for a personal calorie goal and protein target.',
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+  }
+}
+
+/// Protein eaten vs the personal target (Feature 8).
+class _ProteinProgress extends StatelessWidget {
+  const _ProteinProgress({required this.consumed, required this.target});
+  final double consumed;
+  final double target;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = GoalCalculator.proteinStatus(consumedG: consumed, targetG: target);
+    final color = status == ProteinStatus.within ? Colors.green : Colors.orange;
+    final ratio = target <= 0 ? 0.0 : math.min(consumed / target, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Protein: ${formatGrams(consumed)} of ${target.round()} g'),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(value: ratio, minHeight: 8, color: color),
+        const SizedBox(height: 4),
+        Text(
+          _proteinStatusLabel(status),
+          style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        ),
+        Text(
+          'Within target means 90% to 120% of your protein target.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

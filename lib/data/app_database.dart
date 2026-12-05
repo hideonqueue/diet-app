@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/food_item.dart';
 import '../models/meal_log.dart';
+import '../models/user_profile.dart';
 import 'seed_foods.dart';
 
 /// Single access point to the local SQLite database.
@@ -13,8 +14,9 @@ class AppDatabase {
 
   /// Version 1: calories only. Version 2: adds protein, carbs and fat.
   /// Version 3: adds more starter foods (see seed_foods.dart).
+  /// Version 4: adds the user_profile table (profile and goals).
   /// Raise this number whenever you add foods to seedFoods.
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
 
   /// Bumps every time meal logs change, so screens (e.g. reports) can refresh.
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
@@ -59,6 +61,7 @@ class AppDatabase {
         FOREIGN KEY(food_id) REFERENCES foods(id)
       )''');
     await db.execute('CREATE INDEX idx_meal_logs_logged_at ON meal_logs(logged_at)');
+    await _createProfileTable(db);
 
     final batch = db.batch();
     for (final food in seedFoods) {
@@ -121,7 +124,25 @@ class AppDatabase {
       }
       await batch.commit(noResult: true);
     }
+
+    if (oldVersion < 4) {
+      await _createProfileTable(db);
+    }
   }
+
+  /// One row at most (id is always 1): the user's profile.
+  Future<void> _createProfileTable(Database db) => db.execute('''
+    CREATE TABLE IF NOT EXISTS user_profile(
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      age INTEGER NOT NULL,
+      sex TEXT NOT NULL,
+      height_cm REAL NOT NULL,
+      weight_kg REAL NOT NULL,
+      activity TEXT NOT NULL,
+      goal TEXT NOT NULL,
+      dietary_preference TEXT NOT NULL,
+      allergies TEXT NOT NULL DEFAULT ''
+    )''');
 
   // ---- Foods ----
 
@@ -135,6 +156,26 @@ class AppDatabase {
       orderBy: 'name',
     );
     return rows.map(FoodItem.fromMap).toList();
+  }
+
+  // ---- Profile ----
+
+  /// The saved profile, or null if the user hasn't filled one in yet.
+  Future<UserProfile?> getProfile() async {
+    final db = await _database;
+    final rows = await db.query('user_profile', where: 'id = 1', limit: 1);
+    return rows.isEmpty ? null : UserProfile.fromMap(rows.first);
+  }
+
+  /// Creates or replaces the profile. Also refreshes the reports.
+  Future<void> saveProfile(UserProfile profile) async {
+    final db = await _database;
+    await db.insert(
+      'user_profile',
+      profile.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    changes.value++;
   }
 
   // ---- Meal logs ----

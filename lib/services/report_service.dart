@@ -1,6 +1,7 @@
 import '../data/app_database.dart';
 import '../models/meal_log.dart';
 import 'calorie_calculator.dart';
+import 'goal_calculator.dart';
 
 enum ReportPeriod { daily, weekly, monthly }
 
@@ -24,11 +25,15 @@ class CalorieReport {
   final List<DayTotal> days; // one entry per day in range, including empty days
   final List<MealLog> logs;
 
+  /// Calorie goal and protein target to compare against.
+  final DailyTargets targets;
+
   const CalorieReport({
     required this.period,
     required this.range,
     required this.days,
     required this.logs,
+    this.targets = DailyTargets.standard,
   });
 
   double get totalCalories => CalorieCalculator.total(logs);
@@ -97,6 +102,17 @@ class ReportService {
       days.add(DayTotal(d, perDay[d] ?? 0));
     }
 
-    return CalorieReport(period: period, range: range, days: days, logs: logs);
+    final profile = await _db.getProfile();
+    final targets = profile == null
+        ? DailyTargets.standard
+        : GoalCalculator.calculate(profile).targets;
+
+    return CalorieReport(
+      period: period,
+      range: range,
+      days: days,
+      logs: logs,
+      targets: targets,
+    );
   }
 }

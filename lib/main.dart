@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/intro_screen.dart';
 import 'screens/log_meal_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/reports_screen.dart';
 
 void main() {
@@ -37,7 +38,7 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [LogMealScreen(), ReportsScreen()],
+        children: const [LogMealScreen(), ReportsScreen(), ProfileScreen()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
@@ -45,6 +46,7 @@ class _HomeShellState extends State<HomeShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.restaurant), label: 'Log'),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
