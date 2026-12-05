@@ -55,6 +55,7 @@ Everything is stored **on your own device**. There is no account, no sign-up and
 
 | | Feature | What it does |
 |---|---|---|
+| ✨ | **Animated intro** | A short animated welcome screen when the app opens: the logo pops in, then the title and tagline fade up. Tap to skip. |
 | 🍛 | **Singapore food database** | 12 local foods (chicken rice, nasi lemak, laksa, char kway teow and more). Each food stores calories, protein, carbs and fat per serving. |
 | 🔍 | **Food search** | Type in the search bar to filter the food list by name. |
 | 📝 | **Meal logging** | Choose servings (in steps of 0.5), meal type and date. A live preview shows the total before you save. |
@@ -84,7 +85,7 @@ Everything is stored **on your own device**. There is no account, no sign-up and
 
 ## 📱 How to use the app
 
-The app has two tabs at the bottom: **Log** and **Reports**.
+When the app opens, a short animated intro plays for a few seconds. Tap anywhere to skip it. After that, the app has two tabs at the bottom: **Log** and **Reports**.
 
 ### Logging a meal
 
@@ -278,6 +279,22 @@ The calculator rejects invalid input: servings must be greater than 0 and calori
 
 Each meal log saves its **own calories and macros at the time of logging**, not just a link to the food. This means old reports stay the same even if a food's nutrition values are corrected later.
 
+### The animated intro
+
+When the app starts, `IntroScreen` (`lib/screens/intro_screen.dart`) plays a short animation and then fades into the main app. The animation starts after the first frame is drawn, so it plays smoothly even when startup is slow, and it can be skipped with a tap.
+
+To customise it, edit `intro_screen.dart`:
+
+| To change | Where |
+|---|---|
+| Title or tagline text | The `'Diet App'` and `'Eat well. Track easy.'` text in `build` |
+| Logo icon | `Icons.restaurant_menu` (try `Icons.eco` or `Icons.local_dining`) |
+| Animation speed | `_animationTime` at the top of the file |
+| How long it stays after animating | `_holdTime` at the top of the file |
+| Colors | They come from the app theme. Change `Colors.green` in `main.dart`. |
+
+> **Tip:** debug builds (`flutter run`) can look choppy at launch. Use `flutter run --release` to preview the intro the way it will look to users.
+
 ### Database
 
 The app uses a local SQLite database file named `diet_app.db`. It has two tables:
@@ -314,7 +331,7 @@ The database is on **version 2**. Version 1 stored calories only; the version 2 
 ```
 diet-app/
 ├── lib/
-│   ├── main.dart                      # App entry point and bottom navigation (Log / Reports)
+│   ├── main.dart                      # App entry point, intro, and bottom navigation (Log / Reports)
 │   ├── data/
 │   │   └── app_database.dart          # SQLite access, schema, migrations, starter foods
 │   ├── models/
@@ -324,6 +341,7 @@ diet-app/
 │   │   ├── calorie_calculator.dart    # Pure calorie and macro maths (no UI or database)
 │   │   └── report_service.dart        # Builds daily, weekly and monthly reports
 │   └── screens/
+│       ├── intro_screen.dart          # Animated intro shown when the app opens
 │       ├── log_meal_screen.dart       # Food search and the log-a-meal dialog
 │       └── reports_screen.dart        # Report tabs and the bar chart
 ├── test/
@@ -350,6 +368,7 @@ The calculation and report logic is deliberately kept separate from the UI and t
 | UI components | [`material_ui`](https://pub.dev/packages/material_ui) |
 | Linting | [`flutter_lints`](https://pub.dev/packages/flutter_lints) |
 | State management | Built-in Flutter (`StatefulWidget`, `FutureBuilder`, `ValueNotifier`) |
+| Animations | Built-in Flutter animations (`AnimationController` with fade, scale and slide transitions) |
 
 ---
 
