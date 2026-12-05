@@ -56,7 +56,7 @@ Everything is stored **on your own device**. There is no account, no sign-up and
 | | Feature | What it does |
 |---|---|---|
 | ✨ | **Animated intro** | A short animated welcome screen when the app opens: the logo pops in, then the title and tagline fade up. Tap to skip. |
-| 🍛 | **Singapore food database** | 12 local foods (chicken rice, nasi lemak, laksa, char kway teow and more). Each food stores calories, protein, carbs and fat per serving. |
+| 🍛 | **Food database** | 92 Singapore hawker, kopitiam and everyday foods, including chicken rice, laksa, snacks, drinks and common staples. Each food stores calories, protein, carbs and fat per serving. |
 | 🔍 | **Food search** | Type in the search bar to filter the food list by name. |
 | 📝 | **Meal logging** | Choose servings (in steps of 0.5), meal type and date. A live preview shows the total before you save. |
 | 🕐 | **Smart meal type** | The meal type is guessed from the time of day, and you can change it. |
@@ -71,15 +71,9 @@ Everything is stored **on your own device**. There is no account, no sign-up and
 
 ### The foods included
 
-| Category | Foods |
-|---|---|
-| Rice | Chicken rice, Nasi lemak |
-| Noodles | Laksa, Char kway teow, Bak chor mee, Wanton noodles, Mee goreng |
-| Bread | Roti prata (plain), Kaya toast |
-| Egg | Soft-boiled egg |
-| Drinks | Teh tarik, Kopi (with milk and sugar) |
+The 92 starter entries cover rice, noodles, soups, bread, eggs, snacks, mains, vegetables, fruit, drinks and common fast food. The complete catalog and per-serving estimates are maintained in [`lib/data/seed_foods.dart`](lib/data/seed_foods.dart).
 
-> ⚠️ The nutrition values are **approximate placeholders** for development. See [Known limitations](#-known-limitations).
+> ⚠️ The nutrition values are **approximate estimates**, not verified nutrition data. See [Known limitations](#-known-limitations).
 
 ---
 
@@ -322,7 +316,7 @@ The app uses a local SQLite database file named `diet_app.db`. It has two tables
 | `meal_type` | TEXT | breakfast, lunch, dinner or snack |
 | `logged_at` | TEXT | ISO-8601 local date and time (indexed) |
 
-The database is on **version 2**. Version 1 stored calories only; the version 2 upgrade adds protein, carbs and fat, fills them in for the starter foods, and works them out for meals that were already logged, so no data is lost.
+The database is on **version 3**. Version 1 stored calories only; version 2 added protein, carbs and fat and calculated them for existing meal logs. Version 3 adds newly introduced starter foods to existing installs by name, preserving existing foods and meal history.
 
 ---
 
@@ -333,7 +327,8 @@ diet-app/
 ├── lib/
 │   ├── main.dart                      # App entry point, intro, and bottom navigation (Log / Reports)
 │   ├── data/
-│   │   └── app_database.dart          # SQLite access, schema, migrations, starter foods
+│   │   ├── app_database.dart          # SQLite access, schema and migrations
+│   │   └── seed_foods.dart             # Starter food catalog (approximate nutrition values)
 │   ├── models/
 │   │   ├── food_item.dart             # A food and its nutrients per serving
 │   │   └── meal_log.dart              # A logged meal and the meal types
@@ -345,7 +340,8 @@ diet-app/
 │       ├── log_meal_screen.dart       # Food search and the log-a-meal dialog
 │       └── reports_screen.dart        # Report tabs and the bar chart
 ├── test/
-│   └── calorie_calculator_test.dart   # Unit tests
+│   ├── calorie_calculator_test.dart   # Calculation and report tests
+│   └── seed_foods_test.dart           # Starter food catalog validation
 ├── docs/                              # Screenshots used in this README
 ├── android/  ios/  web/  linux/  macos/  windows/   # Flutter platform folders
 ├── pubspec.yaml                       # Dependencies and app metadata
@@ -380,7 +376,9 @@ Run all tests:
 flutter test
 ```
 
-The tests in `test/calorie_calculator_test.dart` (15 test cases) check:
+The tests in `test/` cover calculation and report behavior, plus checks that starter food names are unique, values are non-negative, and calories roughly match the listed macros.
+
+The calculation and report tests check:
 
 - Calories per portion, totals, remaining calories and goal progress
 - Rejection of invalid input (zero servings, negative calories)
