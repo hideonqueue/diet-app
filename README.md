@@ -45,7 +45,7 @@ A Flutter app for tracking calorie and macronutrient intake, built around common
 
 ## 🍜 What is this app?
 
-Diet App helps you keep track of what you eat. You pick a food from a built-in list of Singapore dishes, say how many servings you had, and the app works out the **calories, protein, carbohydrates and fat**. It then turns your history into **daily, weekly and monthly reports** so you can see how your intake compares with your daily goal.
+Diet App helps you keep track of what you eat. You pick a food from a built-in list of Singapore dishes, say how many servings you had, and the app works out the **calories, protein, carbohydrates and fat**. It then turns your history into **daily, weekly and monthly reports** so you can see how your intake compares with your daily goal. Enter your age, weight, height and activity level once, and the app also works out a **personal calorie goal and protein target** for you.
 
 Everything is stored **on your own device**. There is no account, no sign-up and no internet connection needed.
 
@@ -61,7 +61,10 @@ Everything is stored **on your own device**. There is no account, no sign-up and
 | 📝 | **Meal logging** | Choose servings (in steps of 0.5), meal type and date. A live preview shows the total before you save. |
 | 🕐 | **Smart meal type** | The meal type is guessed from the time of day, and you can change it. |
 | 🔢 | **Calorie & macro calculation** | Calories, protein, carbs and fat are scaled by the number of servings. |
-| 📅 | **Daily report** | Total calories, calories remaining or over goal, a progress bar, macros, calories per meal type and a list of entries. |
+| 👤 | **Profile** | Save your age, sex, height, weight, activity level, goal (lose, maintain or gain), food preference and allergies. Everything stays on your device. |
+| 🎯 | **Personal goals** | A daily calorie goal and protein target are calculated from your profile, with safety limits (see [How goals are calculated](#how-goals-are-calculated)). |
+| 🥩 | **Protein check** | The Daily report shows your protein against your target: below, within or above. Weekly and monthly reports show your average. |
+| 📅 | **Daily report** | Total calories, calories remaining or over goal, a progress bar, protein progress against your target, macros, calories per meal type and a list of entries. |
 | 📊 | **Weekly & monthly reports** | Total and average calories, days over goal, average macros and a bar chart with a goal line. |
 | ⬅️➡️ | **Browse history** | Step back and forward through days, weeks and months. |
 | 🗑️ | **Delete entries** | Remove a logged meal from the daily report. Reports update straight away. |
@@ -79,7 +82,19 @@ The 92 starter entries cover rice, noodles, soups, bread, eggs, snacks, mains, v
 
 ## 📱 How to use the app
 
-When the app opens, a short animated intro plays for a few seconds. Tap anywhere to skip it. After that, the app has two tabs at the bottom: **Log** and **Reports**.
+When the app opens, a short animated intro plays for a few seconds. Tap anywhere to skip it. After that, the app has three tabs at the bottom: **Log**, **Reports** and **Profile**.
+
+### Setting up your profile and goals
+
+1. Open the **Profile** tab.
+2. Enter your **age**, **height** and **weight**, and choose your **sex** (it is used in the calorie formula).
+3. Choose your **activity level** and your **goal**: lose, maintain or gain weight.
+4. Optionally choose a **food preference** and type any **allergies**.
+5. Tap **Save and calculate my goals**.
+
+The card at the top then shows your daily **calorie goal** and **protein target**, and the Reports tab uses them straight away. You can come back and change your details at any time. Until you save a profile, the app uses a standard 2,000 kcal goal.
+
+> The app is designed for adults aged 18 and over. Targets are general estimates, not medical advice.
 
 ### Logging a meal
 
@@ -99,7 +114,7 @@ When the app opens, a short animated intro plays for a few seconds. Tap anywhere
 
 | Tab | What you see |
 |---|---|
-| **Daily** | Total calories, goal, progress bar, kcal remaining or over, protein/carbs/fat, calories by meal type, and every entry (with a delete button). |
+| **Daily** | Total calories, goal, progress bar, kcal remaining or over, protein/carbs/fat, protein progress against your target, calories by meal type, and every entry (with a delete button). |
 | **Weekly** | Monday to Sunday: total kcal, average kcal per logged day, days over goal, average macros, and a bar chart. |
 | **Monthly** | The same as weekly, for the whole calendar month. |
 
@@ -236,7 +251,10 @@ Share it through Google Drive, a chat app, or attach it to a **GitHub Release** 
 flowchart LR
     A[Log screen] -->|choose food + servings| B[CalorieCalculator]
     B -->|calories + macros| C[(SQLite database)]
+    P[Profile screen] -->|saves profile| C
     C -->|logs for a date range| D[ReportService]
+    C -->|profile| G[GoalCalculator]
+    G -->|calorie goal + protein target| D
     D -->|CalorieReport| E[Reports screen]
     C -.->|change notification| E
 ```
@@ -246,6 +264,7 @@ flowchart LR
 3. The result is saved as a **meal log** in the local SQLite database.
 4. The database notifies the **Reports screen** that something changed, so reports refresh immediately.
 5. `ReportService` reads the logs for the chosen date range and builds a `CalorieReport`.
+6. If a profile is saved, `GoalCalculator` turns it into a calorie goal and protein target, and `ReportService` attaches them to every report.
 
 ### How the numbers are calculated
 
@@ -260,6 +279,28 @@ flowchart LR
 | Average per logged day | `total ÷ number of days with at least one entry` |
 
 The calculator rejects invalid input: servings must be greater than 0 and calories per serving can't be negative.
+
+### How goals are calculated
+
+When you save your profile, `GoalCalculator` (`lib/services/goal_calculator.dart`) works out your targets:
+
+| Step | How |
+|---|---|
+| Resting energy (BMR) | Mifflin-St Jeor equation: `10 × weight (kg) + 6.25 × height (cm) − 5 × age`, then `+ 5` for men or `− 161` for women |
+| Maintenance calories | `BMR × activity factor` |
+| Activity factor | Sedentary 1.2, lightly active 1.375, moderately active 1.55, very active 1.725, extra active 1.9 |
+| Calorie goal | Maintenance, minus 500 kcal to lose weight or plus 300 kcal to gain, rounded to the nearest 50 kcal |
+| Protein target | `grams per kg × weight`, rounded to the nearest 5 g |
+| Grams of protein per kg | 0.8 for sedentary or lightly active, 1.2 for moderately active and above, plus 0.4 when losing or gaining weight |
+| Protein status | **Below** under 90% of the target, **within** from 90% to 120%, **above** over 120% |
+
+**Safety rules**
+
+- The calorie goal is never set below **1,200 kcal** for women or **1,500 kcal** for men. The Profile tab explains when this happens.
+- If BMI is **below 18.5**, a "lose weight" choice is switched to "maintain" with an explanation.
+- The profile only accepts ages **18 to 100**, heights **120 to 230 cm** and weights **30 to 300 kg**.
+
+These are general estimates for healthy adults, not medical advice.
 
 ### Report date ranges
 
@@ -291,7 +332,7 @@ To customise it, edit `intro_screen.dart`:
 
 ### Database
 
-The app uses a local SQLite database file named `diet_app.db`. It has two tables:
+The app uses a local SQLite database file named `diet_app.db`. It has three tables:
 
 **`foods`**: the food database
 
@@ -316,7 +357,20 @@ The app uses a local SQLite database file named `diet_app.db`. It has two tables
 | `meal_type` | TEXT | breakfast, lunch, dinner or snack |
 | `logged_at` | TEXT | ISO-8601 local date and time (indexed) |
 
-The database is on **version 3**. Version 1 stored calories only; version 2 added protein, carbs and fat and calculated them for existing meal logs. Version 3 adds newly introduced starter foods to existing installs by name, preserving existing foods and meal history.
+**`user_profile`**: the user's profile (never more than one row)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | Always 1 |
+| `age` | INTEGER | Years |
+| `sex` | TEXT | male or female |
+| `height_cm`, `weight_kg` | REAL | |
+| `activity` | TEXT | sedentary, light, moderate, active or veryActive |
+| `goal` | TEXT | lose, maintain or gain |
+| `dietary_preference` | TEXT | none, halal, vegetarian or vegan |
+| `allergies` | TEXT | Free text |
+
+The database is on **version 4**. Version 4 adds the `user_profile` table. Version 1 stored calories only; version 2 added protein, carbs and fat and calculated them for existing meal logs. Version 3 adds newly introduced starter foods to existing installs by name, preserving existing foods and meal history. All upgrades keep logged meals.
 
 ---
 
@@ -325,22 +379,26 @@ The database is on **version 3**. Version 1 stored calories only; version 2 adde
 ```
 diet-app/
 ├── lib/
-│   ├── main.dart                      # App entry point, intro, and bottom navigation (Log / Reports)
+│   ├── main.dart                      # App entry point, intro, and bottom navigation (Log / Reports / Profile)
 │   ├── data/
 │   │   ├── app_database.dart          # SQLite access, schema and migrations
 │   │   └── seed_foods.dart             # Starter food catalog (approximate nutrition values)
 │   ├── models/
 │   │   ├── food_item.dart             # A food and its nutrients per serving
-│   │   └── meal_log.dart              # A logged meal and the meal types
+│   │   ├── meal_log.dart              # A logged meal and the meal types
+│   │   └── user_profile.dart          # The user's profile (age, weight, goal and so on)
 │   ├── services/
 │   │   ├── calorie_calculator.dart    # Pure calorie and macro maths (no UI or database)
+│   │   ├── goal_calculator.dart       # Calorie goal, protein target and safety rules (no UI)
 │   │   └── report_service.dart        # Builds daily, weekly and monthly reports
 │   └── screens/
 │       ├── intro_screen.dart          # Animated intro shown when the app opens
 │       ├── log_meal_screen.dart       # Food search and the log-a-meal dialog
+│       ├── profile_screen.dart        # Profile form and your personal targets
 │       └── reports_screen.dart        # Report tabs and the bar chart
 ├── test/
 │   ├── calorie_calculator_test.dart   # Calculation and report tests
+│   ├── goal_calculator_test.dart      # Goal, protein target, safety rule and validation tests
 │   └── seed_foods_test.dart           # Starter food catalog validation
 ├── docs/                              # Screenshots used in this README
 ├── android/  ios/  web/  linux/  macos/  windows/   # Flutter platform folders
@@ -386,6 +444,15 @@ The calculation and report tests check:
 - The 4 / 4 / 9 kcal-per-gram macro energy shares, including no divide-by-zero when nothing is logged
 - Report date ranges for daily, weekly (Monday to Sunday) and monthly
 - Averages that ignore days with nothing logged
+
+The goal tests (`goal_calculator_test.dart`) check:
+
+- BMR, maintenance calories and BMI against hand-worked examples
+- Calorie goals for maintaining, losing and gaining weight
+- The 1,200 / 1,500 kcal minimums and the underweight-BMI rule
+- Protein targets and the below / within / above status
+- Profile form validation (age, height and weight limits)
+- That a profile survives being saved to and loaded from the database map
 
 To check code style:
 
@@ -446,6 +513,20 @@ All data is stored on the device, so uninstalling the app deletes it. There is n
 </details>
 
 <details>
+<summary><b>Reports still show a 2,000 kcal goal</b></summary>
+
+Open the **Profile** tab, fill in every field and tap **Save and calculate my goals**. Until a profile is saved, the app uses the standard 2,000 kcal goal.
+
+</details>
+
+<details>
+<summary><b>My calorie goal is higher than I expected</b></summary>
+
+The app never sets a goal below 1,200 kcal (women) or 1,500 kcal (men), and it won't set a weight-loss goal if your BMI is under 18.5. The Profile tab shows a note when it applies one of these rules.
+
+</details>
+
+<details>
 <summary><b><code>git push</code> is rejected ("fetch first")</b></summary>
 
 The remote has commits you don't have locally. Run `git pull --rebase`, then `git push`.
@@ -463,9 +544,10 @@ Check that the file names in the `docs/` folder match the names used in this REA
 
 ## ⚠️ Known limitations
 
-- **Placeholder nutrition data.** The 12 starter foods use approximate development values, not verified figures. Replace them with data from a trusted source (for example, the Health Promotion Board's Energy & Nutrient Composition of Foods database) before relying on the numbers.
-- **Fixed daily goal.** The goal is set to 2,000 kcal for everyone. It is not yet calculated from the user's age, weight, height or activity.
-- **Small food list.** Only 12 foods are included, and you can't add your own foods in the app.
+- **Unverified nutrition data.** The 92 starter foods use approximate development values, not verified figures. Replace them with data from a trusted source (for example, the Health Promotion Board's Energy & Nutrient Composition of Foods database) before relying on the numbers.
+- **Goals are estimates.** The calorie goal and protein target come from standard formulas for healthy adults aged 18 and over. They are not medical advice and don't account for pregnancy, medical conditions or special diets.
+- **Food preferences aren't used yet.** The food preference and allergies you enter are saved, but nothing filters the food list by them yet.
+- **Fixed food list.** The app includes 92 foods, and you can't add your own foods in the app.
 - **No editing.** A logged meal can be deleted but not edited. Delete it and log it again.
 - **Local only.** There is no account, backup, sync or export. Data lives on one device.
 - **Android focus.** The app has been run on Android. iOS needs a Mac, and Windows desktop isn't supported because of `sqflite`.
@@ -474,12 +556,16 @@ Check that the file names in the `docs/` folder match the names used in this REA
 
 ## 🗺️ Roadmap
 
-- [ ] Personalised calorie goal based on the user's profile
-- [ ] Verified nutrition data and a larger Singapore food list
+- [x] Personalised calorie goal and protein target based on the user's profile
+- [x] Larger Singapore food list (92 foods)
+- [ ] Verified nutrition data
 - [ ] Add custom foods
 - [ ] Edit logged meals
 - [ ] Data export or backup
-- [ ] Macro goals alongside the calorie goal
+- [ ] Carbs and fat targets alongside the calorie and protein targets
+- [ ] Personalised food recommendations (using the saved food preference and allergies)
+- [ ] Meal planning
+- [ ] Local accounts (login)
 
 ---
 
