@@ -74,27 +74,34 @@ The core tracking functionality works locally without an internet connection. Ho
 
 ## 📱 Screenshots
 
-Here is a preview of the Diet App's interface and features.
-
-### Home Screen
-
-![Home Screen](screenshots/home.jpg)
-
-### AI Food Recognition
-
-![AI Food Recognition](screenshots/food_recognition.jpg)
-
-### Meal Logging
-
-![Meal Logging](screenshots/meal_logging.jpg)
-
-### Nutrition Reports
-
-![Nutrition Reports](screenshots/nutrition_report.jpg)
-
-### User Profile
-
-![User Profile](screenshots/profile.jpg)
+<table>
+  <tr>
+    <td align="center">
+      <img src="screenshots/home.jpg" width="300" alt="Home Screen">
+      <br><b>Home Screen</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/food_recognition.jpg" width="300" alt="AI Food Recognition">
+      <br><b>AI Food Recognition</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="screenshots/meal_logging.jpg" width="300" alt="Meal Logging">
+      <br><b>Meal Logging</b>
+    </td>
+    <td align="center">
+      <img src="screenshots/nutrition_report.jpg" width="300" alt="Nutrition Reports">
+      <br><b>Nutrition Reports</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="screenshots/profile.jpg" width="300" alt="User Profile">
+      <br><b>User Profile</b>
+    </td>
+  </tr>
+</table>
 
 ---
 
