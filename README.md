@@ -22,28 +22,31 @@ A Flutter diet and nutrition tracking application built around Singapore hawker,
 ## 📑 Table of Contents
 
 - [What is this app?](#-what-is-this-app)
+- [Screenshots](#-screenshots)
 - [Features](#-features)
 - [How to use the app](#-how-to-use-the-app)
 - [Getting started](#-getting-started)
 - [Setting up AI food recognition](#-setting-up-ai-food-recognition)
 - [Install without the code (APK)](#-install-without-the-code-apk)
-- [How it works](#-how-it-works)
-- [Project structure](#-project-structure)
+- [How it works](#️-how-it-works)
+- [Project structure](#️-project-structure)
 - [Tech stack](#-tech-stack)
 - [Testing](#-testing)
-- [Troubleshooting](#-troubleshooting)
-- [Known limitations](#-known-limitations)
-- [Roadmap](#-roadmap)
+- [Troubleshooting](#️-troubleshooting)
+- [Known limitations](#️-known-limitations)
+- [Roadmap](#️-roadmap)
 - [Contributing](#-contributing)
 - [License](#-license)
 
 ---
 
-## 🍜 What is this app?
+## 🥗 What is this app?
 
 Diet App is a calorie and macronutrient tracking application designed around common Singaporean foods.
 
-Users can select meals from a built-in food database or take a picture of their food and let AI identify it. The application then attempts to match the identified food against its existing database.
+Users can select meals from a built-in food database or take a picture of their food and let AI identify it.
+
+The application then attempts to match the identified food against its existing database.
 
 Users can confirm the food, adjust their serving size and log their meal.
 
@@ -66,6 +69,32 @@ The application combines:
 ### Offline and online functionality
 
 The core tracking functionality works locally without an internet connection. However, AI food recognition requires an internet connection and an accessible backend server.
+
+---
+
+## 📱 Screenshots
+
+Here is a preview of the Diet App's interface and features.
+
+### Home Screen
+
+![Home Screen](screenshots/home.jpg)
+
+### AI Food Recognition
+
+![AI Food Recognition](screenshots/food_recognition.jpg)
+
+### Meal Logging
+
+![Meal Logging](screenshots/meal_logging.jpg)
+
+### Nutrition Reports
+
+![Nutrition Reports](screenshots/nutrition_report.jpg)
+
+### User Profile
+
+![User Profile](screenshots/profile.jpg)
 
 ---
 
@@ -333,11 +362,7 @@ Open:
 lib/services/food_recognition_service.dart
 ```
 
-Find:
-
-```dart
-static const String baseUrl = 'http://192.168.1.65:8000';
-```
+Find the `baseUrl` configuration.
 
 Change the address according to your environment.
 
@@ -509,13 +534,19 @@ diet-app/
 │       ├── profile_screen.dart
 │       └── reports_screen.dart
 │
+├── screenshots/
+│   ├── home.jpg
+│   ├── food_recognition.jpg
+│   ├── meal_logging.jpg
+│   ├── nutrition_report.jpg
+│   └── profile.jpg
+│
 ├── test/
 │   ├── calorie_calculator_test.dart
 │   ├── goal_calculator_test.dart
 │   └── seed_foods_test.dart
 │
 ├── docs/
-│
 ├── android/
 ├── ios/
 ├── web/
@@ -691,38 +722,18 @@ flutter run
 
 ## 🤝 Contributing
 
-Contributions and suggestions are welcome.
+Contributions, suggestions and bug reports are welcome.
 
-1. Clone the repository.
-2. Create a new branch.
+If you would like to contribute:
+
+1. Fork the repository.
+2. Create a new feature branch.
 3. Make your changes.
-4. Run the tests and Flutter analyzer.
-5. Commit and push your changes.
-6. Submit a pull request.
-
-Example:
-
-```bash
-git checkout -b my-change
-
-flutter analyze
-flutter test
-
-git add .
-git commit -m "Describe your changes"
-git push -u origin my-change
-```
+4. Test your changes.
+5. Submit a pull request describing your improvements.
 
 ---
 
 ## 📄 License
 
-No license has been selected yet. Unless a license is added, all rights remain reserved by the author.
-
----
-
-<div align="center">
-
-**Made with Flutter 💚**
-
-</div>
+No license has currently been specified for this project.
