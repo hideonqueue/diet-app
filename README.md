@@ -4,32 +4,28 @@
 
 **Log what you eat. See your calories and macros. Stay on track.**
 
-A Flutter app for tracking calorie and macronutrient intake, built around common Singapore hawker and kopitiam foods. Works fully offline.
+A Flutter diet and nutrition tracking application built around Singapore hawker, kopitiam and everyday foods. Track your meals, monitor your nutritional intake and use AI-powered food recognition to simplify meal logging.
 
 ![Flutter](https://img.shields.io/badge/Flutter-Material%203-02569B?logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-%5E3.14.2-0175C2?logo=dart&logoColor=white)
-![Database](https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.14.2-0175C2?logo=dart&logoColor=white)
+![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
+![Python](https://img.shields.io/badge/Backend-Python-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Gemini](https://img.shields.io/badge/AI-Google%20Gemini-8E75B2?logo=google&logoColor=white)
 ![Platform](https://img.shields.io/badge/Tested%20on-Android-3DDC84?logo=android&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-In%20development-orange)
-
-<br>
-
-<img src="docs/log-screen.jpg" width="260" alt="Log a meal screen showing a searchable list of Singapore foods">
-&nbsp;&nbsp;&nbsp;
-<img src="docs/reports-screen.jpg" width="260" alt="Daily report screen showing calories, goal and macros">
-
-<sub>Left: the Log screen. Right: the Daily report.</sub>
 
 </div>
 
 ---
 
-## 📑 Table of contents
+## 📑 Table of Contents
 
 - [What is this app?](#-what-is-this-app)
 - [Features](#-features)
 - [How to use the app](#-how-to-use-the-app)
-- [Getting started (run the code)](#-getting-started-run-the-code)
+- [Getting started](#-getting-started)
+- [Setting up AI food recognition](#-setting-up-ai-food-recognition)
 - [Install without the code (APK)](#-install-without-the-code-apk)
 - [How it works](#-how-it-works)
 - [Project structure](#-project-structure)
@@ -45,457 +41,596 @@ A Flutter app for tracking calorie and macronutrient intake, built around common
 
 ## 🍜 What is this app?
 
-Diet App helps you keep track of what you eat. You pick a food from a built-in list of Singapore dishes, say how many servings you had, and the app works out the **calories, protein, carbohydrates and fat**. It then turns your history into **daily, weekly and monthly reports** so you can see how your intake compares with your daily goal. Enter your age, weight, height and activity level once, and the app also works out a **personal calorie goal and protein target** for you.
+Diet App is a calorie and macronutrient tracking application designed around common Singaporean foods.
 
-Everything is stored **on your own device**. There is no account, no sign-up and no internet connection needed.
+Users can select meals from a built-in food database or take a picture of their food and let AI identify it. The application then attempts to match the identified food against its existing database.
+
+Users can confirm the food, adjust their serving size and log their meal.
+
+The application tracks:
+
+- Calories
+- Protein
+- Carbohydrates
+- Fat
+
+It also provides daily, weekly and monthly reports, helping users monitor their nutritional intake against personalised calorie and protein goals.
+
+The application combines:
+
+- **Flutter:** Mobile application and user interface.
+- **SQLite:** Local storage for food entries, meal logs and user profiles.
+- **FastAPI:** Python backend for AI food recognition.
+- **Google Gemini:** AI-powered food identification from images.
+
+### Offline and online functionality
+
+The core tracking functionality works locally without an internet connection. However, AI food recognition requires an internet connection and an accessible backend server.
 
 ---
 
 ## ✨ Features
 
-| | Feature | What it does |
+| Feature | Description | Status |
 |---|---|---|
-| ✨ | **Animated intro** | A short animated welcome screen when the app opens: the logo pops in, then the title and tagline fade up. Tap to skip. |
-| 🍛 | **Food database** | 92 Singapore hawker, kopitiam and everyday foods, including chicken rice, laksa, snacks, drinks and common staples. Each food stores calories, protein, carbs and fat per serving. |
-| 🔍 | **Food search** | Type in the search bar to filter the food list by name. |
-| 📝 | **Meal logging** | Choose servings (in steps of 0.5), meal type and date. A live preview shows the total before you save. |
-| 🕐 | **Smart meal type** | The meal type is guessed from the time of day, and you can change it. |
-| 🔢 | **Calorie & macro calculation** | Calories, protein, carbs and fat are scaled by the number of servings. |
-| 👤 | **Profile** | Save your age, sex, height, weight, activity level, goal (lose, maintain or gain), food preference and allergies. Everything stays on your device. |
-| 🎯 | **Personal goals** | A daily calorie goal and protein target are calculated from your profile, with safety limits (see [How goals are calculated](#how-goals-are-calculated)). |
-| 🥩 | **Protein check** | The Daily report shows your protein against your target: below, within or above. Weekly and monthly reports show your average. |
-| 📅 | **Daily report** | Total calories, calories remaining or over goal, a progress bar, protein progress against your target, macros, calories per meal type and a list of entries. |
-| 📊 | **Weekly & monthly reports** | Total and average calories, days over goal, average macros and a bar chart with a goal line. |
-| ⬅️➡️ | **Browse history** | Step back and forward through days, weeks and months. |
-| 🗑️ | **Delete entries** | Remove a logged meal from the daily report. Reports update straight away. |
-| ⚖️ | **Fair averages** | Days with nothing logged are left out of averages, so forgetting to log doesn't look like fasting. |
-| 📴 | **Works offline** | All data is saved locally in SQLite. |
-| 🧪 | **Unit tested** | The calculation and report logic is covered by automated tests. |
+| Animated introduction | Animated welcome screen when the application starts. | ✅ Completed |
+| Singapore food database | 92 starter foods covering hawker, kopitiam and everyday meals. | ✅ Completed |
+| Food search | Search and filter the existing food database. | ✅ Completed |
+| AI food recognition | Identify food from a camera photo or gallery image using Google Gemini. | ✅ Completed |
+| Automatic food matching | Match the AI-identified food against existing SQLite food entries. | ✅ Completed |
+| Meal logging | Select servings, meal type and date before saving a meal. | ✅ Completed |
+| Calorie calculation | Calculate calories based on the selected serving size. | ✅ Completed |
+| Macronutrient tracking | Calculate protein, carbohydrates and fat. | ✅ Completed |
+| User profile | Store age, sex, height, weight, activity level and dietary preferences. | ✅ Completed |
+| Personalised goals | Calculate daily calorie and protein targets. | ✅ Completed |
+| Daily reports | Display calories, macros, goal progress and logged meals. | ✅ Completed |
+| Weekly reports | Display weekly nutritional summaries and averages. | ✅ Completed |
+| Monthly reports | Display monthly nutritional summaries and averages. | ✅ Completed |
+| Delete meal entries | Remove previously logged meals. | ✅ Completed |
+| Local database | Store application data using SQLite. | ✅ Completed |
+| Multiple-food recognition | Identify several separate foods in one photograph. | 🚧 Planned |
 
-### The foods included
+### AI-powered food recognition
 
-The 92 starter entries cover rice, noodles, soups, bread, eggs, snacks, mains, vegetables, fruit, drinks and common fast food. The complete catalog and per-serving estimates are maintained in [`lib/data/seed_foods.dart`](lib/data/seed_foods.dart).
+The application includes an AI food recognition feature.
 
-> ⚠️ The nutrition values are **approximate estimates**, not verified nutrition data. See [Known limitations](#-known-limitations).
+Users can:
+
+1. Take a photograph using their camera.
+2. Select an existing photograph from their gallery.
+3. Send the image to the Python backend.
+4. Let Google Gemini identify the food.
+5. Automatically search the existing food database for a matching entry.
+6. Review the matching food and its nutritional information.
+7. Confirm the serving size and log the meal.
+
+The recognition system prioritises Singaporean and Southeast Asian dishes, including:
+
+- Chicken rice
+- Nasi lemak
+- Laksa
+- Char kway teow
+- Roti prata
+- Mee goreng
+- Bak kut teh
+- Kaya toast
+- Satay
+
+**Important:** AI recognition identifies the food but does not reliably determine its exact weight, serving size or nutritional content. Users must review the result and confirm their serving size.
+
+### The food database
+
+The application currently contains 92 starter food entries covering:
+
+- Rice dishes
+- Noodles
+- Soups
+- Bread and toast
+- Eggs
+- Snacks
+- Main dishes
+- Vegetables
+- Fruits
+- Drinks
+- Common fast food
+
+The complete catalog is maintained in [`lib/data/seed_foods.dart`](lib/data/seed_foods.dart).
+
+Nutrition values are approximate estimates and should not be treated as verified nutritional data.
 
 ---
 
 ## 📱 How to use the app
 
-When the app opens, a short animated intro plays for a few seconds. Tap anywhere to skip it. After that, the app has three tabs at the bottom: **Log**, **Reports** and **Profile**.
+### 1. Set up your profile
 
-### Setting up your profile and goals
+1. Open the Profile tab.
+2. Enter your age, height and weight.
+3. Select your sex.
+4. Choose your activity level.
+5. Select your goal: lose, maintain or gain weight.
+6. Optionally enter dietary preferences and allergies.
+7. Save your profile.
 
-1. Open the **Profile** tab.
-2. Enter your **age**, **height** and **weight**, and choose your **sex** (it is used in the calorie formula).
-3. Choose your **activity level** and your **goal**: lose, maintain or gain weight.
-4. Optionally choose a **food preference** and type any **allergies**.
-5. Tap **Save and calculate my goals**.
+The application calculates a personalised calorie goal and protein target.
 
-The card at the top then shows your daily **calorie goal** and **protein target**, and the Reports tab uses them straight away. You can come back and change your details at any time. Until you save a profile, the app uses a standard 2,000 kcal goal.
+### 2. Log a meal manually
 
-> The app is designed for adults aged 18 and over. Targets are general estimates, not medical advice.
+1. Open the Log tab.
+2. Search for a food or browse the database.
+3. Select the food.
+4. Choose the number of servings.
+5. Select the meal type.
+6. Choose the date if necessary.
+7. Review the nutritional information.
+8. Tap Save.
 
-### Logging a meal
+### 3. Log a meal using AI
 
-1. Open the **Log** tab.
-2. Search for a food, or scroll the list. Each row shows the serving size, protein (P), carbs (C), fat (F) and calories.
-3. **Tap a food** to open the log dialog.
-4. Set the **servings** with the **−** and **+** buttons (steps of 0.5).
-5. Choose the **meal type**: Breakfast, Lunch, Dinner or Snack.
-6. Optionally tap the **date** to log a meal for an earlier day.
-7. Check the **Total** shown in the dialog, then tap **Save**.
+1. Open the Log tab.
+2. Tap Scan Food or Gallery.
+3. Take or select a photograph.
+4. Tap Recognize Food with AI.
+5. Wait for Gemini to identify the food.
+6. Review the AI recognition result.
+7. Check the automatically matched database entry.
+8. Confirm the food and serving size.
+9. Log the meal.
 
-### Viewing reports
+AI recognition requires an active backend server and internet access.
 
-1. Open the **Reports** tab.
-2. Choose **Daily**, **Weekly** or **Monthly** at the top.
-3. Use the **‹** and **›** arrows to move to other days, weeks or months.
+### 4. View nutritional reports
 
-| Tab | What you see |
+Open the Reports tab and select:
+
+| Report | Information |
 |---|---|
-| **Daily** | Total calories, goal, progress bar, kcal remaining or over, protein/carbs/fat, protein progress against your target, calories by meal type, and every entry (with a delete button). |
-| **Weekly** | Monday to Sunday: total kcal, average kcal per logged day, days over goal, average macros, and a bar chart. |
-| **Monthly** | The same as weekly, for the whole calendar month. |
+| Daily | Calories, goal progress, macros and logged meals. |
+| Weekly | Weekly calorie totals, averages and nutritional summaries. |
+| Monthly | Monthly calorie totals, averages and nutritional summaries. |
 
-In the bar charts, the **red line** is your daily goal and **orange bars** are days over the goal.
-
-### Deleting a meal
-
-Open the **Daily** report for that day and tap the delete icon on the entry.
+Use the navigation arrows to browse previous or upcoming reporting periods.
 
 ---
 
-## 🚀 Getting started (run the code)
+## 🚀 Getting started
 
-Follow these steps to run the app on your computer. They work on **Windows, macOS and Linux**.
+### Requirements
 
-### 1. Install the tools
+| Tool | Purpose |
+|---|---|
+| Flutter SDK | Build and run the mobile application. |
+| Dart SDK | Application programming language. |
+| Android Studio | Android SDK and emulator. |
+| Git | Clone and manage the repository. |
+| Python | Run the AI recognition backend. |
+| Google Gemini API key | Enable AI food recognition. |
 
-| Tool | Why you need it | Link |
-|---|---|---|
-| **Flutter SDK** | Builds and runs the app. Use a recent version that satisfies the Dart SDK in `pubspec.yaml` (`^3.14.2`). | [Install Flutter](https://docs.flutter.dev/get-started/install) |
-| **Android Studio** | Includes the Android SDK and the emulator. | [Download](https://developer.android.com/studio) |
-| **Git** | Downloads (clones) the code. | [Download](https://git-scm.com/downloads) |
+### 1. Clone the repository
 
-Then check your setup:
+```bash
+git clone https://github.com/hideonqueue/diet-app.git
+cd diet-app
+```
+
+### 2. Install Flutter dependencies
+
+```bash
+flutter pub get
+```
+
+### 3. Check your Flutter environment
 
 ```bash
 flutter doctor
 ```
 
-Fix anything marked with a ✗. If it reports unaccepted Android licenses, run:
+Resolve any required Android SDK or licensing issues before running the application.
 
-```bash
-flutter doctor --android-licenses
-```
+### 4. Connect an Android device
 
-### 2. Get the code
+You can use either:
 
-```bash
-git clone https://github.com/hideonqueue/diet-app.git
-cd diet-app
-flutter pub get
-```
+- An Android emulator through Android Studio.
+- A physical Android phone with USB debugging enabled.
 
-### 3. Start an Android device
-
-Choose **one** of these:
-
-<details>
-<summary><b>Option A: Android emulator (no phone needed)</b></summary>
-
-1. Open **Android Studio**.
-2. Go to **Device Manager** and click **Create device**.
-3. Pick a phone (for example, a Pixel) and a system image, then finish the wizard.
-4. Click the ▶ button to start the emulator and wait for it to boot.
-
-</details>
-
-<details>
-<summary><b>Option B: Real Android phone</b></summary>
-
-1. On the phone, open **Settings → About phone** and tap **Build number** 7 times to enable Developer options.
-2. Go to **Settings → Developer options** and turn on **USB debugging**.
-3. Plug the phone into your computer with a USB cable.
-4. Accept the **Allow USB debugging?** prompt on the phone.
-
-</details>
-
-### 4. Run the app
-
-Check that Flutter can see your device:
+Check connected devices:
 
 ```bash
 flutter devices
 ```
 
-Then run:
+### 5. Run the application
 
 ```bash
 flutter run
 ```
 
-The first build takes a few minutes. Later builds are much faster. While the app is running, press **`r`** in the terminal to hot reload your changes, or **`R`** to restart.
+---
 
-> **Important:** run the app on **Android**. It uses `sqflite`, which doesn't support Windows desktop without extra setup, so `flutter run -d windows` will not work.
+## 🤖 Setting up AI food recognition
 
-### Running on iPhone or iOS Simulator
+The AI recognition system uses a separate Python backend built with FastAPI and Google Gemini.
 
-iOS apps can only be built on a **Mac** with Xcode. On a Mac:
+### Backend structure
 
-```bash
-flutter pub get
-open -a Simulator
-flutter run
+```text
+backend/
+├── main.py
+└── .env
 ```
 
-To run on a physical iPhone, open `ios/Runner.xcworkspace` in Xcode, set a signing team and a unique bundle identifier under **Signing & Capabilities**, then run `flutter run`. This has not been tested for this project.
+### 1. Install Python dependencies
+
+From the project root, create a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Install the required packages:
+
+```bash
+pip install fastapi uvicorn python-multipart python-dotenv google-genai
+```
+
+### 2. Configure your Gemini API key
+
+Create a `.env` file inside the `backend` folder.
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Replace the placeholder with your own Gemini API key.
+
+**Security:** Never commit your `.env` file or API key to GitHub.
+
+### 3. Start the backend server
+
+Navigate into the backend directory:
+
+```bash
+cd backend
+```
+
+Start FastAPI:
+
+```bash
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+The API will be available at:
+
+```text
+http://127.0.0.1:8000
+```
+
+FastAPI documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Health check:
+
+```text
+http://127.0.0.1:8000/health
+```
+
+### 4. Configure Flutter to connect to the backend
+
+Open:
+
+```text
+lib/services/food_recognition_service.dart
+```
+
+Find:
+
+```dart
+static const String baseUrl = 'http://192.168.1.65:8000';
+```
+
+Change the address according to your environment.
+
+| Environment | Base URL |
+|---|---|
+| Android emulator | `http://10.0.2.2:8000` |
+| Windows desktop | `http://127.0.0.1:8000` |
+| Physical Android phone | `http://YOUR_COMPUTER_IP:8000` |
+
+For a physical phone:
+
+1. Connect your phone and computer to the same Wi-Fi network.
+2. Find your computer's local IPv4 address.
+3. Replace the IP address in `baseUrl`.
+4. Allow incoming connections to port 8000 through your firewall if necessary.
+5. Restart the Flutter application.
+
+**Note:** The backend must remain running while using AI food recognition.
 
 ---
 
 ## 📦 Install without the code (APK)
 
-If you only want to **use** the app on an Android phone, you don't need Flutter at all. Install a prebuilt APK.
-
-### For someone who has the APK
-
-1. Download the APK file onto your phone.
-2. Open it and tap **Install**.
-3. If Android blocks it, allow **Install unknown apps** for the app you opened it from (Chrome, Drive, WhatsApp and so on).
-4. If Google Play Protect shows a warning, tap **More details → Install anyway**.
-
-### For the developer: building the APK
+To build an Android APK:
 
 ```bash
 flutter build apk --release
 ```
 
-The file is created at:
+The generated APK is located at:
 
-```
+```text
 build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Share it through Google Drive, a chat app, or attach it to a **GitHub Release** (repo → Releases → Create a new release). Don't commit the APK into the source code.
+The APK can be transferred to an Android phone for installation.
 
-> **Updating the app:** to let teammates update without losing data, always build new APKs on the same computer. A build from a different computer may be refused by Android, and uninstalling the old app deletes its data.
+Remember that AI recognition also requires an accessible backend server. Installing the APK alone does not provide the backend.
 
 ---
 
 ## ⚙️ How it works
 
-### The big picture
+### Application architecture
 
 ```mermaid
-flowchart LR
-    A[Log screen] -->|choose food + servings| B[CalorieCalculator]
-    B -->|calories + macros| C[(SQLite database)]
-    P[Profile screen] -->|saves profile| C
-    C -->|logs for a date range| D[ReportService]
-    C -->|profile| G[GoalCalculator]
-    G -->|calorie goal + protein target| D
-    D -->|CalorieReport| E[Reports screen]
-    C -.->|change notification| E
+flowchart TD
+    A[Flutter Application]
+
+    A --> B[Log Meal Screen]
+    A --> C[Profile Screen]
+    A --> D[Reports Screen]
+
+    B --> E[Food Database]
+    B --> F[AI Food Recognition]
+
+    F --> G[FastAPI Backend]
+    G --> H[Google Gemini API]
+    H --> G
+
+    G --> F
+    F --> I[Automatic Food Matching]
+    I --> E
+
+    E --> J[SQLite Database]
+    B --> J
+    C --> J
+
+    J --> K[Calorie Calculator]
+    J --> L[Report Service]
+    J --> M[Goal Calculator]
+
+    K --> J
+    L --> D
+    M --> D
 ```
 
-1. On the **Log screen**, you pick a food and servings.
-2. `CalorieCalculator` multiplies the food's per-serving values by the servings.
-3. The result is saved as a **meal log** in the local SQLite database.
-4. The database notifies the **Reports screen** that something changed, so reports refresh immediately.
-5. `ReportService` reads the logs for the chosen date range and builds a `CalorieReport`.
-6. If a profile is saved, `GoalCalculator` turns it into a calorie goal and protein target, and `ReportService` attaches them to every report.
+### AI recognition workflow
 
-### How the numbers are calculated
+```mermaid
+flowchart TD
+    A[User selects or captures image]
+    B[Flutter sends image]
+    C[FastAPI receives image]
+    D[Gemini analyses image]
+    E[Gemini returns food identification]
+    F[Flutter receives recognition result]
+    G[Search SQLite food database]
+    H[Display matching food]
+    I[User confirms serving size]
+    J[Calculate nutrition]
+    K[Save meal to SQLite]
 
-| What | Formula |
+    A --> B --> C --> D --> E
+    E --> F --> G --> H --> I --> J --> K
+```
+
+### Nutrition calculations
+
+| Calculation | Formula |
 |---|---|
-| Calories for one entry | `calories per serving × servings` |
-| Protein / carbs / fat for one entry | `grams per serving × servings` |
-| Calories remaining | `goal − consumed` (negative means over the goal) |
-| Goal progress | `consumed ÷ goal` (1.0 means the goal is reached) |
-| Macro energy | `protein × 4 + carbs × 4 + fat × 9` kcal |
-| Macro share | each macro's energy ÷ total macro energy |
-| Average per logged day | `total ÷ number of days with at least one entry` |
+| Calories | Calories per serving × servings |
+| Protein | Protein per serving × servings |
+| Carbohydrates | Carbs per serving × servings |
+| Fat | Fat per serving × servings |
+| Calories remaining | Daily goal − consumed calories |
+| Macro energy | Protein × 4 + Carbs × 4 + Fat × 9 |
 
-The calculator rejects invalid input: servings must be greater than 0 and calories per serving can't be negative.
+### Personalised goals
 
-### How goals are calculated
+The application uses the Mifflin-St Jeor equation to estimate basal metabolic rate (BMR).
 
-When you save your profile, `GoalCalculator` (`lib/services/goal_calculator.dart`) works out your targets:
+Maintenance calories are calculated using an activity multiplier.
 
-| Step | How |
-|---|---|
-| Resting energy (BMR) | Mifflin-St Jeor equation: `10 × weight (kg) + 6.25 × height (cm) − 5 × age`, then `+ 5` for men or `− 161` for women |
-| Maintenance calories | `BMR × activity factor` |
-| Activity factor | Sedentary 1.2, lightly active 1.375, moderately active 1.55, very active 1.725, extra active 1.9 |
-| Calorie goal | Maintenance, minus 500 kcal to lose weight or plus 300 kcal to gain, rounded to the nearest 50 kcal |
-| Protein target | `grams per kg × weight`, rounded to the nearest 5 g |
-| Grams of protein per kg | 0.8 for sedentary or lightly active, 1.2 for moderately active and above, plus 0.4 when losing or gaining weight |
-| Protein status | **Below** under 90% of the target, **within** from 90% to 120%, **above** over 120% |
+Weight goals adjust the estimated maintenance calories:
 
-**Safety rules**
+- Weight loss: maintenance calories − 500 kcal.
+- Weight maintenance: maintenance calories.
+- Weight gain: maintenance calories + 300 kcal.
 
-- The calorie goal is never set below **1,200 kcal** for women or **1,500 kcal** for men. The Profile tab explains when this happens.
-- If BMI is **below 18.5**, a "lose weight" choice is switched to "maintain" with an explanation.
-- The profile only accepts ages **18 to 100**, heights **120 to 230 cm** and weights **30 to 300 kg**.
+Protein targets are estimated using body weight and activity level.
 
-These are general estimates for healthy adults, not medical advice.
-
-### Report date ranges
-
-| Report | Range |
-|---|---|
-| Daily | The selected calendar day |
-| Weekly | **Monday to Sunday** of the week containing the selected day |
-| Monthly | The whole calendar month containing the selected day |
-
-### Why meals store their own totals
-
-Each meal log saves its **own calories and macros at the time of logging**, not just a link to the food. This means old reports stay the same even if a food's nutrition values are corrected later.
-
-### The animated intro
-
-When the app starts, `IntroScreen` (`lib/screens/intro_screen.dart`) plays a short animation and then fades into the main app. The animation starts after the first frame is drawn, so it plays smoothly even when startup is slow, and it can be skipped with a tap.
-
-To customise it, edit `intro_screen.dart`:
-
-| To change | Where |
-|---|---|
-| Title or tagline text | The `'Diet App'` and `'Eat well. Track easy.'` text in `build` |
-| Logo icon | `Icons.restaurant_menu` (try `Icons.eco` or `Icons.local_dining`) |
-| Animation speed | `_animationTime` at the top of the file |
-| How long it stays after animating | `_holdTime` at the top of the file |
-| Colors | They come from the app theme. Change `Colors.green` in `main.dart`. |
-
-> **Tip:** debug builds (`flutter run`) can look choppy at launch. Use `flutter run --release` to preview the intro the way it will look to users.
+These calculations are general estimates for adults and are not medical advice.
 
 ### Database
 
-The app uses a local SQLite database file named `diet_app.db`. It has three tables:
+The application uses SQLite with three main tables:
 
-**`foods`**: the food database
+- `foods`: Food names, categories, serving sizes and nutritional values.
+- `meal_logs`: Recorded meals, serving quantities and nutritional totals.
+- `user_profile`: User information, activity level, goals and dietary preferences.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER | Primary key |
-| `name` | TEXT | e.g. "Chicken rice" |
-| `category` | TEXT | e.g. "Rice", "Noodles" |
-| `serving` | TEXT | e.g. "1 plate" |
-| `calories` | REAL | Per serving |
-| `protein`, `carbs`, `fat` | REAL | Grams per serving |
+The database currently uses version 4.
 
-**`meal_logs`**: what the user ate
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER | Primary key |
-| `food_id` | INTEGER | References `foods(id)` |
-| `food_name` | TEXT | Copied from the food at logging time |
-| `servings` | REAL | Number of servings eaten |
-| `calories`, `protein`, `carbs`, `fat` | REAL | **Totals** for this entry |
-| `meal_type` | TEXT | breakfast, lunch, dinner or snack |
-| `logged_at` | TEXT | ISO-8601 local date and time (indexed) |
-
-**`user_profile`**: the user's profile (never more than one row)
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER | Always 1 |
-| `age` | INTEGER | Years |
-| `sex` | TEXT | male or female |
-| `height_cm`, `weight_kg` | REAL | |
-| `activity` | TEXT | sedentary, light, moderate, active or veryActive |
-| `goal` | TEXT | lose, maintain or gain |
-| `dietary_preference` | TEXT | none, halal, vegetarian or vegan |
-| `allergies` | TEXT | Free text |
-
-The database is on **version 4**. Version 4 adds the `user_profile` table. Version 1 stored calories only; version 2 added protein, carbs and fat and calculated them for existing meal logs. Version 3 adds newly introduced starter foods to existing installs by name, preserving existing foods and meal history. All upgrades keep logged meals.
+Database migrations preserve existing meal logs when upgrading the schema.
 
 ---
 
 ## 🗂️ Project structure
 
-```
+```text
 diet-app/
+│
+├── backend/
+│   ├── main.py
+│   └── .env
+│
 ├── lib/
-│   ├── main.dart                      # App entry point, intro, and bottom navigation (Log / Reports / Profile)
+│   ├── main.dart
+│   │
 │   ├── data/
-│   │   ├── app_database.dart          # SQLite access, schema and migrations
-│   │   └── seed_foods.dart             # Starter food catalog (approximate nutrition values)
+│   │   ├── app_database.dart
+│   │   └── seed_foods.dart
+│   │
 │   ├── models/
-│   │   ├── food_item.dart             # A food and its nutrients per serving
-│   │   ├── meal_log.dart              # A logged meal and the meal types
-│   │   └── user_profile.dart          # The user's profile (age, weight, goal and so on)
+│   │   ├── food_item.dart
+│   │   ├── meal_log.dart
+│   │   └── user_profile.dart
+│   │
 │   ├── services/
-│   │   ├── calorie_calculator.dart    # Pure calorie and macro maths (no UI or database)
-│   │   ├── goal_calculator.dart       # Calorie goal, protein target and safety rules (no UI)
-│   │   └── report_service.dart        # Builds daily, weekly and monthly reports
+│   │   ├── calorie_calculator.dart
+│   │   ├── goal_calculator.dart
+│   │   ├── report_service.dart
+│   │   └── food_recognition_service.dart
+│   │
 │   └── screens/
-│       ├── intro_screen.dart          # Animated intro shown when the app opens
-│       ├── log_meal_screen.dart       # Food search and the log-a-meal dialog
-│       ├── profile_screen.dart        # Profile form and your personal targets
-│       └── reports_screen.dart        # Report tabs and the bar chart
+│       ├── intro_screen.dart
+│       ├── log_meal_screen.dart
+│       ├── profile_screen.dart
+│       └── reports_screen.dart
+│
 ├── test/
-│   ├── calorie_calculator_test.dart   # Calculation and report tests
-│   ├── goal_calculator_test.dart      # Goal, protein target, safety rule and validation tests
-│   └── seed_foods_test.dart           # Starter food catalog validation
-├── docs/                              # Screenshots used in this README
-├── android/  ios/  web/  linux/  macos/  windows/   # Flutter platform folders
-├── pubspec.yaml                       # Dependencies and app metadata
+│   ├── calorie_calculator_test.dart
+│   ├── goal_calculator_test.dart
+│   └── seed_foods_test.dart
+│
+├── docs/
+│
+├── android/
+├── ios/
+├── web/
+├── linux/
+├── macos/
+├── windows/
+│
+├── pubspec.yaml
+├── .gitignore
 └── README.md
 ```
-
-The calculation and report logic is deliberately kept separate from the UI and the database. That makes it easy to read and easy to test.
 
 ---
 
 ## 🧰 Tech stack
 
-| Area | Choice |
+| Area | Technology |
 |---|---|
-| Framework | [Flutter](https://flutter.dev) with Material 3 |
-| Language | [Dart](https://dart.dev) (SDK `^3.14.2`) |
-| Local database | [`sqflite`](https://pub.dev/packages/sqflite) |
-| File paths | [`path`](https://pub.dev/packages/path) |
-| Date formatting | [`intl`](https://pub.dev/packages/intl) |
-| UI components | [`material_ui`](https://pub.dev/packages/material_ui) |
-| Linting | [`flutter_lints`](https://pub.dev/packages/flutter_lints) |
-| State management | Built-in Flutter (`StatefulWidget`, `FutureBuilder`, `ValueNotifier`) |
-| Animations | Built-in Flutter animations (`AnimationController` with fade, scale and slide transitions) |
+| Mobile framework | Flutter |
+| Programming language | Dart |
+| User interface | Material 3 |
+| Local database | SQLite |
+| Database package | sqflite |
+| Image selection | image_picker |
+| HTTP communication | http |
+| Backend language | Python |
+| Backend framework | FastAPI |
+| AI model | Google Gemini |
+| AI integration | Google GenAI SDK |
+| Data processing | JSON |
+| Environment configuration | python-dotenv |
+| Testing | Flutter Test |
 
 ---
 
 ## 🧪 Testing
 
-Run all tests:
+Run Flutter tests:
 
 ```bash
 flutter test
 ```
 
-The tests in `test/` cover calculation and report behavior, plus checks that starter food names are unique, values are non-negative, and calories roughly match the listed macros.
-
-The calculation and report tests check:
-
-- Calories per portion, totals, remaining calories and goal progress
-- Rejection of invalid input (zero servings, negative calories)
-- Protein, carbs and fat scaling, and totals across several entries
-- The 4 / 4 / 9 kcal-per-gram macro energy shares, including no divide-by-zero when nothing is logged
-- Report date ranges for daily, weekly (Monday to Sunday) and monthly
-- Averages that ignore days with nothing logged
-
-The goal tests (`goal_calculator_test.dart`) check:
-
-- BMR, maintenance calories and BMI against hand-worked examples
-- Calorie goals for maintaining, losing and gaining weight
-- The 1,200 / 1,500 kcal minimums and the underweight-BMI rule
-- Protein targets and the below / within / above status
-- Profile form validation (age, height and weight limits)
-- That a profile survives being saved to and loaded from the database map
-
-To check code style:
+Check code quality:
 
 ```bash
 flutter analyze
 ```
+
+The application includes automated tests for:
+
+- Calorie and macronutrient calculations.
+- Serving-size calculations.
+- Daily, weekly and monthly report logic.
+- Personalised calorie and protein goals.
+- Database starter food validation.
+
+AI recognition should also be tested manually using different food photographs.
 
 ---
 
 ## 🛠️ Troubleshooting
 
 <details>
-<summary><b><code>flutter doctor</code> shows a red ✗</b></summary>
+<summary><b>Flutter cannot find an Android device</b></summary>
 
-Follow the message it prints under the ✗. For Android license problems, run `flutter doctor --android-licenses` and accept all.
+Check:
 
-</details>
+```bash
+flutter devices
+```
 
-<details>
-<summary><b>"The current Dart SDK version is…" or a version error on <code>flutter pub get</code></b></summary>
-
-Your Flutter is too old for this project. Run `flutter upgrade`, then `flutter pub get` again.
-
-</details>
-
-<details>
-<summary><b><code>flutter run</code> says "No devices found"</b></summary>
-
-Start an emulator from Android Studio's Device Manager, or plug in a phone with USB debugging on, then run `flutter devices` to check it appears.
+Enable USB debugging or start an Android emulator.
 
 </details>
 
 <details>
-<summary><b>The app crashes or doesn't work on Windows desktop</b></summary>
+<summary><b>AI recognition cannot connect to the backend</b></summary>
 
-This is expected. `sqflite` doesn't support Windows desktop without extra setup. Run the app on an Android emulator or phone instead.
+Check that:
+
+- The FastAPI server is running.
+- The Flutter `baseUrl` is correct.
+- Your phone and computer are connected to the same Wi-Fi network.
+- Windows Firewall allows incoming connections on port 8000.
 
 </details>
 
 <details>
-<summary><b>The build fails after changing dependencies</b></summary>
+<summary><b>Gemini API errors</b></summary>
 
-Clean and rebuild:
+Check your Gemini API key and model configuration in `backend/.env`.
+
+Temporary model availability issues may require trying again later.
+
+</details>
+
+<details>
+<summary><b>AI recognition takes too long</b></summary>
+
+Check your internet connection and the backend terminal for errors.
+
+</details>
+
+<details>
+<summary><b>Meals disappear after reinstalling</b></summary>
+
+Application data is stored locally. Uninstalling the application deletes its local database.
+
+</details>
+
+<details>
+<summary><b>Flutter dependencies cause build errors</b></summary>
+
+Try:
 
 ```bash
 flutter clean
@@ -505,106 +640,89 @@ flutter run
 
 </details>
 
-<details>
-<summary><b>Meals disappeared after reinstalling</b></summary>
-
-All data is stored on the device, so uninstalling the app deletes it. There is no cloud backup or sync.
-
-</details>
-
-<details>
-<summary><b>Reports still show a 2,000 kcal goal</b></summary>
-
-Open the **Profile** tab, fill in every field and tap **Save and calculate my goals**. Until a profile is saved, the app uses the standard 2,000 kcal goal.
-
-</details>
-
-<details>
-<summary><b>My calorie goal is higher than I expected</b></summary>
-
-The app never sets a goal below 1,200 kcal (women) or 1,500 kcal (men), and it won't set a weight-loss goal if your BMI is under 18.5. The Profile tab shows a note when it applies one of these rules.
-
-</details>
-
-<details>
-<summary><b><code>git push</code> is rejected ("fetch first")</b></summary>
-
-The remote has commits you don't have locally. Run `git pull --rebase`, then `git push`.
-
-</details>
-
-<details>
-<summary><b>Screenshots don't show in the README on GitHub</b></summary>
-
-Check that the file names in the `docs/` folder match the names used in this README exactly (including capital letters and the `.jpg` extension), and that the files were committed.
-
-</details>
-
 ---
 
 ## ⚠️ Known limitations
 
-- **Unverified nutrition data.** The 92 starter foods use approximate development values, not verified figures. Replace them with data from a trusted source (for example, the Health Promotion Board's Energy & Nutrient Composition of Foods database) before relying on the numbers.
-- **Goals are estimates.** The calorie goal and protein target come from standard formulas for healthy adults aged 18 and over. They are not medical advice and don't account for pregnancy, medical conditions or special diets.
-- **Food preferences aren't used yet.** The food preference and allergies you enter are saved, but nothing filters the food list by them yet.
-- **Fixed food list.** The app includes 92 foods, and you can't add your own foods in the app.
-- **No editing.** A logged meal can be deleted but not edited. Delete it and log it again.
-- **Local only.** There is no account, backup, sync or export. Data lives on one device.
-- **Android focus.** The app has been run on Android. iOS needs a Mac, and Windows desktop isn't supported because of `sqflite`.
+- **Approximate nutrition data:** The 92 starter foods contain estimated nutritional values, not verified figures.
+- **AI recognition accuracy:** Food identification can be incorrect, particularly with unclear images or similar-looking dishes.
+- **Serving-size estimation:** AI does not reliably determine exact food weight or portion size. Users must confirm their servings.
+- **Single-food recognition:** The current implementation identifies one food per photograph. Multiple-food recognition is planned.
+- **Internet requirement:** AI recognition requires an internet connection and an accessible backend.
+- **Backend deployment:** The current backend is designed for local development and testing, not production deployment.
+- **Local storage:** Meal logs and profiles are stored on the device without cloud synchronisation.
+- **Limited food catalog:** Users cannot currently add custom foods.
+- **No meal editing:** Existing meal entries can be deleted but cannot be edited.
+- **Dietary preferences:** Preferences and allergies are stored but are not yet used to automatically filter food recommendations.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [x] Personalised calorie goal and protein target based on the user's profile
-- [x] Larger Singapore food list (92 foods)
-- [ ] Verified nutrition data
-- [ ] Add custom foods
-- [ ] Edit logged meals
-- [ ] Data export or backup
-- [ ] Carbs and fat targets alongside the calorie and protein targets
-- [ ] Personalised food recommendations (using the saved food preference and allergies)
-- [ ] Meal planning
-- [ ] Local accounts (login)
+### Completed
+
+- [x] Flutter application and navigation.
+- [x] SQLite food database.
+- [x] 92 Singapore food entries.
+- [x] Manual food search.
+- [x] Meal logging and nutritional calculations.
+- [x] User profile and personalised goals.
+- [x] Daily, weekly and monthly reports.
+- [x] AI food photo recognition using Gemini.
+- [x] FastAPI backend integration.
+- [x] Automatic AI food matching with the existing database.
+
+### Planned
+
+- [ ] Multiple-food recognition in one photograph.
+- [ ] Improved food matching and recognition accuracy.
+- [ ] User confirmation and correction of AI predictions.
+- [ ] AI-assisted serving-size estimation.
+- [ ] Verified nutritional data.
+- [ ] Add custom foods.
+- [ ] Edit logged meals.
+- [ ] Data export and backup.
+- [ ] Personalised food recommendations.
+- [ ] Meal planning.
+- [ ] User accounts and cloud synchronisation.
+- [ ] Production backend deployment.
 
 ---
 
 ## 🤝 Contributing
 
-Teammates and contributors are welcome.
+Contributions and suggestions are welcome.
 
-1. Get access to the repo (the owner can add you under **Settings → Collaborators**).
-2. Clone the repo and run it using [Getting started](#-getting-started-run-the-code).
-3. Create a branch for your change:
-   ```bash
-   git checkout -b my-change
-   ```
-4. Make your changes, then run the checks:
-   ```bash
-   flutter analyze
-   flutter test
-   ```
-5. Commit and push:
-   ```bash
-   git add .
-   git commit -m "Describe your change"
-   git pull --rebase
-   git push -u origin my-change
-   ```
-6. Open a pull request on GitHub.
+1. Clone the repository.
+2. Create a new branch.
+3. Make your changes.
+4. Run the tests and Flutter analyzer.
+5. Commit and push your changes.
+6. Submit a pull request.
 
-Tip: always run `git pull --rebase` before pushing to avoid rejected pushes.
+Example:
+
+```bash
+git checkout -b my-change
+
+flutter analyze
+flutter test
+
+git add .
+git commit -m "Describe your changes"
+git push -u origin my-change
+```
 
 ---
 
 ## 📄 License
 
-No license has been chosen yet. Until one is added, all rights are reserved by the author. To make the project open source, add a `LICENSE` file (for example, MIT) and update this section.
+No license has been selected yet. Unless a license is added, all rights remain reserved by the author.
 
 ---
 
 <div align="center">
 
-Made with Flutter 💚
+**Made with Flutter 💚**
 
 </div>
