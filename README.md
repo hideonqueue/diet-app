@@ -14,9 +14,9 @@ A Flutter-based diet and nutrition tracking application focused on Singaporean h
 
 Diet App is a mobile diet and nutrition tracking application designed to help users monitor their daily food consumption, understand their nutritional intake, and work towards their dietary goals.
 
-The application focuses on making nutrition tracking more accessible by incorporating Singaporean food options and AI-powered food recognition.
+The application focuses on making nutrition tracking more accessible through Singaporean food options, nutritional calculations, and AI-powered food recognition.
 
-Users can record their meals, monitor calories and macronutrients, and review their nutritional progress.
+Users can record meals, monitor calories and macronutrients, and review their nutritional progress.
 
 ## ✨ Features
 
@@ -230,8 +230,55 @@ The AI food recognition backend is hosted on Render.
 | Deployment Source | GitHub |
 | Production URL | https://diet-app-dpha.onrender.com |
 | AI Service | Google Gemini API |
+| Hosting Plan | Render Free |
 
-**Deployment Note:** The backend currently uses Render's Free plan. The service may sleep after inactivity, which can cause a delay during the first request after it wakes up.
+### Deployment Notes
+
+- The backend is deployed independently of the development computer.
+- The Gemini API key is stored in Render environment variables.
+- The Flutter application communicates with the production backend through HTTPS.
+- The Render Free plan may put the service to sleep after inactivity.
+- The first request after inactivity may take longer while the backend starts again.
+
+**Security:** The Gemini API key must not be committed to GitHub or included in the Flutter application.
+
+---
+
+## 📲 Android Installation and Distribution
+
+The Flutter application can be distributed to Android devices using an APK.
+
+### Generate a Release APK
+
+From the project root directory, execute:
+
+```bash
+flutter build apk --release
+```
+
+The generated APK will be available at:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+### Share the APK
+
+1. Locate `app-release.apk`.
+2. Upload the APK to Google Drive or another file-sharing service.
+3. Share the download link with your teammates.
+4. Download the APK on an Android device.
+5. Allow installation from the selected source if Android requests permission.
+6. Install and open the application.
+
+### Important Installation Notes
+
+- Android users can install the APK without accessing the Google Play Store.
+- The application uses the deployed Render backend for AI food recognition.
+- Users do not need the developer's Gemini API key.
+- New application versions require generating and distributing an updated APK.
+
+**Current distribution:** Android release APK generated successfully.
 
 ---
 
@@ -252,6 +299,7 @@ The AI food recognition backend is hosted on Render.
 - [x] Automatic nutritional calculation and meal saving
 - [x] Production backend deployment on Render
 - [x] Flutter integration with the deployed cloud backend
+- [x] Android release APK generation
 
 ### 🔄 Planned Improvements
 
@@ -277,6 +325,7 @@ The AI food recognition backend is hosted on Render.
 - Gemini API keys are not included in the GitHub repository.
 - The backend handles communication with the Gemini API.
 - The `.env` file is excluded from version control.
+- The production API uses HTTPS.
 
 ---
 
