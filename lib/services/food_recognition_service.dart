@@ -7,7 +7,7 @@ class FoodRecognitionService {
   // Android emulator: use http://10.0.2.2:8000
   // Windows desktop: use http://127.0.0.1:8000
   // Physical phone: use your computer's local IP address.
-  static const String baseUrl = 'http://192.168.1.65:8000';
+  static const String baseUrl = 'https://diet-app-dpha.onrender.com';
 
   Future<Map<String, dynamic>> recognizeFood(File imageFile) async {
     try {
