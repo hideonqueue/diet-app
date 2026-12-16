@@ -6,6 +6,7 @@ import '../models/food_item.dart';
 import '../models/meal_log.dart';
 import '../models/user_profile.dart';
 import 'seed_foods.dart';
+import '../models/planned_meal.dart';
 
 /// Single access point to the local SQLite database.
 class AppDatabase {
@@ -24,7 +25,7 @@ class AppDatabase {
   /// Version 5: adds accounts (user_account, premium_membership), and makes
   /// meal_logs and user_profile belong to a user (user_id).
   /// Raise this number whenever you add foods to seedFoods.
-  static const int _dbVersion = 5;
+  static const int _dbVersion = 6;
 
   /// Bumps every time meal logs change, so screens (e.g. reports) can refresh.
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
@@ -89,6 +90,7 @@ class AppDatabase {
         'CREATE INDEX idx_meal_logs_user_logged_at ON meal_logs(user_id, logged_at)');
     await _createProfileTable(db);
     await _createAccountTables(db);
+    await _createPlannedMealsTable(db);
 
     final batch = db.batch();
     for (final food in seedFoods) {
@@ -181,6 +183,9 @@ class AppDatabase {
         await db.execute('ALTER TABLE user_profile_new RENAME TO user_profile');
       }
     }
+    if (oldVersion < 6) {
+      await _createPlannedMealsTable(db);
+    }
   }
 
   Future<void> _createAccountTables(Database db) async {
@@ -228,6 +233,33 @@ class AppDatabase {
       dietary_preference TEXT NOT NULL,
       allergies TEXT NOT NULL DEFAULT ''
     )''');
+
+
+  // ---- Meal planning table ----
+
+  Future<void> _createPlannedMealsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS planned_meals(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        food_id INTEGER NOT NULL,
+        food_name TEXT NOT NULL,
+        servings REAL NOT NULL CHECK(servings > 0),
+        calories REAL NOT NULL,
+        protein REAL NOT NULL DEFAULT 0,
+        carbs REAL NOT NULL DEFAULT 0,
+        fat REAL NOT NULL DEFAULT 0,
+        meal_type TEXT NOT NULL,
+        planned_date TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_planned_meals_user_date
+      ON planned_meals(user_id, planned_date)
+    ''');
+  }
+
 
   // ---- Foods ----
 
@@ -305,5 +337,87 @@ class AppDatabase {
       orderBy: 'logged_at',
     );
     return rows.map(MealLog.fromMap).toList();
+  }
+
+  // ---- Planned Meals ----
+
+  /// Save a planned meal for the logged-in user.
+  Future<void> insertPlannedMeal(PlannedMeal meal) async {
+    final userId = _uid;
+    final db = await _database;
+
+    await db.insert(
+      'planned_meals',
+      {
+        ...meal.toMap(),
+        'user_id': userId,
+      },
+    );
+
+    changes.value++;
+  }
+
+  /// Get the logged-in user's planned meals for a date.
+  Future<List<PlannedMeal>> getPlannedMealsForDate(
+    DateTime date,
+  ) async {
+    final userId = _uid;
+    final db = await _database;
+
+    final rows = await db.query(
+      'planned_meals',
+      where: 'user_id = ? AND planned_date = ?',
+      whereArgs: [
+        userId,
+        PlannedMeal.dateKey(date),
+      ],
+      orderBy: 'id',
+    );
+
+    return rows.map(PlannedMeal.fromMap).toList();
+  }
+
+  /// Delete a planned meal belonging to the logged-in user.
+  Future<void> deletePlannedMeal(int id) async {
+    final db = await _database;
+
+    final deletedRows = await db.delete(
+      'planned_meals',
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, _uid],
+    );
+
+    if (deletedRows > 0) {
+      changes.value++;
+    }
+  }
+
+  /// Update an existing planned meal for the logged-in user.
+  Future<void> updatePlannedMeal(PlannedMeal meal) async {
+    if (meal.id == null) {
+      throw ArgumentError('Planned meal must have an ID.');
+    }
+
+    if (!meal.servings.isFinite || meal.servings <= 0) {
+      throw ArgumentError('Servings must be positive.');
+    }
+
+    final db = await _database;
+
+    final values = Map<String, Object?>.from(meal.toMap());
+    values.remove('id');
+
+    final updatedRows = await db.update(
+      'planned_meals',
+      values,
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [meal.id, _uid],
+    );
+
+    if (updatedRows == 0) {
+      throw StateError('Planned meal not found.');
+    }
+
+    changes.value++;
   }
 }

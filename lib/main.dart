@@ -9,6 +9,7 @@ import 'models/account.dart';
 import 'screens/app_root.dart';
 import 'screens/intro_screen.dart';
 import 'screens/log_meal_screen.dart';
+import 'screens/meal_planning_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/reports_screen.dart';
 import 'services/auth_service.dart';
@@ -78,6 +79,7 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         children: [
           LogMealScreen(user: widget.user),
+          const MealPlanningScreen(),
           const ReportsScreen(),
           ProfileScreen(auth: widget.auth, user: widget.user),
         ],
@@ -87,6 +89,7 @@ class _HomeShellState extends State<HomeShell> {
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.restaurant), label: 'Log'),
+          NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Plan'),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Reports'),
           NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
         ],
