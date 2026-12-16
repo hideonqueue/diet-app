@@ -5,13 +5,17 @@ import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/app_database.dart';
+import '../models/account.dart';
 import '../models/food_item.dart';
 import '../models/meal_log.dart';
 import '../services/calorie_calculator.dart';
 import '../services/food_recognition_service.dart';
+import 'food_comparison_screen.dart';
 
 class LogMealScreen extends StatefulWidget {
-  const LogMealScreen({super.key});
+  const LogMealScreen({super.key, required this.user});
+
+  final UserAccount user;
 
   @override
   State<LogMealScreen> createState() => _LogMealScreenState();
@@ -158,6 +162,19 @@ class _LogMealScreenState extends State<LogMealScreen> {
         SnackBar(content: Text('${food.name} logged')),
       );
     }
+  }
+
+  // US24: Compare Foods is for Premium Users only.
+  void _openCompareFoods() {
+    if (!widget.user.hasPremiumAccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Compare Foods is a Premium feature')),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const FoodComparisonScreen()),
+    );
   }
 
   @override
@@ -395,6 +412,16 @@ class _LogMealScreenState extends State<LogMealScreen> {
                     ],
                   ),
                 ),
+
+              // Compare Foods (US24)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: OutlinedButton.icon(
+                  onPressed: _openCompareFoods,
+                  icon: const Icon(Icons.compare_arrows),
+                  label: const Text('Compare Foods'),
+                ),
+              ),
 
               // Food search
               Padding(
