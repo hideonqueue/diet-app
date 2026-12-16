@@ -77,7 +77,7 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          const LogMealScreen(),
+          LogMealScreen(user: widget.user),
           const ReportsScreen(),
           ProfileScreen(auth: widget.auth, user: widget.user),
         ],
