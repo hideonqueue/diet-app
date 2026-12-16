@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
+import '../models/account.dart';
 import '../models/user_profile.dart';
+import '../services/auth_service.dart';
 import '../services/goal_calculator.dart';
+import 'logout_dialog.dart';
 
 /// Dietary profile (Feature 2) and the personal goals worked out from it
 /// (Feature 6). Saved on the device only.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, required this.auth, required this.user});
+
+  final AuthService auth;
+  final UserAccount user;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -95,7 +101,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile & Goals')),
+      appBar: AppBar(
+        title: const Text('Profile & Goals'),
+        actions: [
+          IconButton(
+            tooltip: 'Log out',
+            icon: const Icon(Icons.logout),
+            onPressed: () => confirmLogout(context, widget.auth),
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Form(
@@ -103,6 +118,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  _AccountCard(user: widget.user),
+                  const SizedBox(height: 16),
                   if (_plan != null) ...[
                     _PlanCard(plan: _plan!),
                     const SizedBox(height: 24),
@@ -298,6 +315,26 @@ class _Big extends StatelessWidget {
         Text(value, style: Theme.of(context).textTheme.headlineSmall),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
+    );
+  }
+}
+
+
+/// Who is signed in (name, email, role).
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({required this.user});
+
+  final UserAccount user;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.account_circle, size: 40),
+        title: Text(user.displayName),
+        subtitle: Text(user.email),
+        trailing: Chip(label: Text(user.role.label)),
+      ),
     );
   }
 }

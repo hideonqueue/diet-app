@@ -287,6 +287,7 @@ build/app/outputs/flutter-apk/app-release.apk
 ### ✅ Completed Features
 
 - [x] Flutter application and navigation
+- [x] User accounts: register, login, logout, Normal / Premium / Admin roles
 - [x] SQLite food database
 - [x] Manual food search
 - [x] Meal logging and nutritional calculations
@@ -315,7 +316,18 @@ build/app/outputs/flutter-apk/app-release.apk
 - [ ] Meal planning
 - [ ] User accounts and cloud synchronisation
 - [ ] Carbohydrate and fat targets alongside calorie and protein targets
-- [ ] Local user accounts and login system
+
+---
+
+## 👥 Accounts
+
+- Register, log in and log out. Meals and profiles belong to the logged-in user.
+- New accounts are always Normal Users. Premium needs the Premium role AND an active membership. Admins see an admin home instead of the food diary.
+- Passwords are salted PBKDF2-HMAC-SHA256 (600,000 rounds in release builds, 10,000 in debug). Rules: 8+ characters with a letter and a number.
+- Debug builds create demo accounts `normal@example.com`, `premium@example.com`, `admin@example.com` (password `Password123!`) from `lib/dev_seed.dart`. Remove before the final demo.
+- Meals saved before accounts existed are adopted by the first account that registers.
+- Accounts are stored on the device only (no server), so an account exists on that phone only.
+- Run `flutter test` (needs `flutter pub get` first).
 
 ---
 

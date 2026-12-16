@@ -9,23 +9,47 @@ import 'seed_foods.dart';
 
 /// Single access point to the local SQLite database.
 class AppDatabase {
-  AppDatabase._();
+  AppDatabase._() : _pathOverride = null;
   static final AppDatabase instance = AppDatabase._();
+
+  /// Tests only: open the database at [path] (e.g. inMemoryDatabasePath).
+  @visibleForTesting
+  AppDatabase.forTesting(String path) : _pathOverride = path;
+
+  final String? _pathOverride;
 
   /// Version 1: calories only. Version 2: adds protein, carbs and fat.
   /// Version 3: adds more starter foods (see seed_foods.dart).
   /// Version 4: adds the user_profile table (profile and goals).
+  /// Version 5: adds accounts (user_account, premium_membership), and makes
+  /// meal_logs and user_profile belong to a user (user_id).
   /// Raise this number whenever you add foods to seedFoods.
-  static const int _dbVersion = 4;
+  static const int _dbVersion = 5;
 
   /// Bumps every time meal logs change, so screens (e.g. reports) can refresh.
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
+  /// Whose data the meal and profile methods below read and write.
+  /// AuthService sets this on login and clears it on logout.
+  int? activeUserId;
+
+  int get _uid {
+    final id = activeUserId;
+    if (id == null) throw StateError('No user is logged in.');
+    return id;
+  }
+
   Database? _db;
-  Future<Database> get _database async => _db ??= await _open();
+  Future<Database> get database async => _db ??= await _open();
+  Future<Database> get _database => database;
+
+  Future<void> close() async {
+    await _db?.close();
+    _db = null;
+  }
 
   Future<Database> _open() async {
-    final path = join(await getDatabasesPath(), 'diet_app.db');
+    final path = _pathOverride ?? join(await getDatabasesPath(), 'diet_app.db');
     return openDatabase(
       path,
       version: _dbVersion,
@@ -49,6 +73,7 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE meal_logs(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL DEFAULT 0,
         food_id INTEGER NOT NULL,
         food_name TEXT NOT NULL,
         servings REAL NOT NULL,
@@ -60,8 +85,10 @@ class AppDatabase {
         logged_at TEXT NOT NULL,
         FOREIGN KEY(food_id) REFERENCES foods(id)
       )''');
-    await db.execute('CREATE INDEX idx_meal_logs_logged_at ON meal_logs(logged_at)');
+    await db.execute(
+        'CREATE INDEX idx_meal_logs_user_logged_at ON meal_logs(user_id, logged_at)');
     await _createProfileTable(db);
+    await _createAccountTables(db);
 
     final batch = db.batch();
     for (final food in seedFoods) {
@@ -126,14 +153,72 @@ class AppDatabase {
     }
 
     if (oldVersion < 4) {
+      // Creates the per-user shape directly, so nothing to convert below.
       await _createProfileTable(db);
+    }
+
+    if (oldVersion < 5) {
+      await _createAccountTables(db);
+
+      // Meals logged before accounts existed get user_id 0 (nobody).
+      // The first account to register adopts them (claimLegacyData).
+      await db.execute(
+          'ALTER TABLE meal_logs ADD COLUMN user_id INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'CREATE INDEX idx_meal_logs_user_logged_at ON meal_logs(user_id, logged_at)');
+
+      if (oldVersion >= 4) {
+        // v4 profile table allowed only id = 1. SQLite cannot change that
+        // rule in place, so build the new table, copy the row, swap.
+        await _createProfileTable(db, name: 'user_profile_new');
+        await db.execute('''
+          INSERT INTO user_profile_new(user_id, age, sex, height_cm, weight_kg,
+              activity, goal, dietary_preference, allergies)
+          SELECT 0, age, sex, height_cm, weight_kg,
+              activity, goal, dietary_preference, allergies
+          FROM user_profile''');
+        await db.execute('DROP TABLE user_profile');
+        await db.execute('ALTER TABLE user_profile_new RENAME TO user_profile');
+      }
     }
   }
 
-  /// One row at most (id is always 1): the user's profile.
-  Future<void> _createProfileTable(Database db) => db.execute('''
-    CREATE TABLE IF NOT EXISTS user_profile(
-      id INTEGER PRIMARY KEY CHECK (id = 1),
+  Future<void> _createAccountTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE user_account(
+        user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'normal',
+        account_status TEXT NOT NULL DEFAULT 'active',
+        registered_at TEXT NOT NULL,
+        last_login_at TEXT
+      )''');
+    await db.execute('''
+      CREATE TABLE premium_membership(
+        membership_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES user_account(user_id),
+        start_date TEXT NOT NULL,
+        end_date TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1
+      )''');
+  }
+
+  /// Gives meals and a profile saved before accounts existed (user_id 0)
+  /// to [userId].
+  Future<void> claimLegacyData(int userId) async {
+    final db = await _database;
+    await db.update('meal_logs', {'user_id': userId}, where: 'user_id = 0');
+    await db.update('user_profile', {'user_id': userId}, where: 'user_id = 0');
+    changes.value++;
+  }
+
+  /// One row per user: that user's profile.
+  Future<void> _createProfileTable(Database db, {String name = 'user_profile'}) =>
+      db.execute('''
+    CREATE TABLE IF NOT EXISTS $name(
+      user_id INTEGER PRIMARY KEY,
       age INTEGER NOT NULL,
       sex TEXT NOT NULL,
       height_cm REAL NOT NULL,
@@ -160,10 +245,11 @@ class AppDatabase {
 
   // ---- Profile ----
 
-  /// The saved profile, or null if the user hasn't filled one in yet.
+  /// The logged-in user's profile, or null if they haven't filled one in yet.
   Future<UserProfile?> getProfile() async {
     final db = await _database;
-    final rows = await db.query('user_profile', where: 'id = 1', limit: 1);
+    final rows = await db
+        .query('user_profile', where: 'user_id = ?', whereArgs: [_uid], limit: 1);
     return rows.isEmpty ? null : UserProfile.fromMap(rows.first);
   }
 
@@ -172,7 +258,7 @@ class AppDatabase {
     final db = await _database;
     await db.insert(
       'user_profile',
-      profile.toMap(),
+      {...profile.toMap(), 'user_id': _uid},
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
     changes.value++;
@@ -182,13 +268,14 @@ class AppDatabase {
 
   Future<void> insertMealLog(MealLog log) async {
     final db = await _database;
-    await db.insert('meal_logs', log.toMap());
+    await db.insert('meal_logs', {...log.toMap(), 'user_id': _uid});
     changes.value++;
   }
 
   Future<void> deleteMealLog(int id) async {
     final db = await _database;
-    await db.delete('meal_logs', where: 'id = ?', whereArgs: [id]);
+    await db.delete('meal_logs',
+        where: 'id = ? AND user_id = ?', whereArgs: [id, _uid]);
     changes.value++;
   }
 
@@ -197,8 +284,12 @@ class AppDatabase {
     final db = await _database;
     final rows = await db.query(
       'meal_logs',
-      where: 'logged_at >= ? AND logged_at < ?',
-      whereArgs: [start.toIso8601String(), endExclusive.toIso8601String()],
+      where: 'user_id = ? AND logged_at >= ? AND logged_at < ?',
+      whereArgs: [
+        _uid,
+        start.toIso8601String(),
+        endExclusive.toIso8601String(),
+      ],
       orderBy: 'logged_at',
     );
     return rows.map(MealLog.fromMap).toList();
