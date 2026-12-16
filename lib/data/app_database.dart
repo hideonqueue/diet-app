@@ -243,6 +243,18 @@ class AppDatabase {
     return rows.map(FoodItem.fromMap).toList();
   }
 
+  /// Both foods by id (US24). A food that no longer exists is left out.
+  Future<Map<int, FoodItem>> getNutritionalValues(int food1Id, int food2Id) async {
+    final db = await _database;
+    final rows = await db.query(
+      'foods',
+      where: 'id IN (?, ?)',
+      whereArgs: [food1Id, food2Id],
+    );
+    final foods = rows.map(FoodItem.fromMap);
+    return {for (final food in foods) food.id!: food};
+  }
+
   // ---- Profile ----
 
   /// The logged-in user's profile, or null if they haven't filled one in yet.
