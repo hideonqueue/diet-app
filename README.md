@@ -125,6 +125,17 @@ https://diet-app-dpha.onrender.com/docs
 |---|
 | ![Profile](screenshots/profile.jpg) |
 
+| LoginPage | Logout |
+|---|---|
+| ![LoginPage](screenshots/login.png) | ![LogoutPage](screenshots/logout.png) 
+
+| Register |
+|---|
+| ![Register](screenshots/register.png) |
+
+| NormalUser | PremiumUser | AdminUser |
+|---|---|---|
+| ![Normal](screenshots/normaluser.png) | ![Premium](screenshots/premiumuser.png) | ![Admin](screenshots/adminuser.png) 
 ---
 
 ## 🚀 Getting Started
