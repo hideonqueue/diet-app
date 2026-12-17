@@ -113,6 +113,8 @@ https://diet-app-dpha.onrender.com/docs
 
 ## 📱 Screenshots
 
+### Main Application
+
 | Home | Meal Logging |
 |---|---|
 | ![Home](screenshots/home.jpg) | ![Meal Logging](screenshots/meal_logging.jpg) |
@@ -125,17 +127,31 @@ https://diet-app-dpha.onrender.com/docs
 |---|
 | ![Profile](screenshots/profile.jpg) |
 
-| LoginPage | Logout |
-|---|---|
-| ![LoginPage](screenshots/login.png) | ![LogoutPage](screenshots/logout.png) 
+### User Accounts
 
-| Register |
+| Login | Logout |
+|---|---|
+| ![Login](screenshots/login.png) | ![Logout](screenshots/logout.png) |
+
+| Registration |
 |---|
 | ![Register](screenshots/register.png) |
 
-| NormalUser | PremiumUser | AdminUser |
+### User Roles
+
+| Normal User | Premium User | Admin |
 |---|---|---|
-| ![Normal](screenshots/normaluser.png) | ![Premium](screenshots/premiumuser.png) | ![Admin](screenshots/adminuser.png) 
+| ![Normal User](screenshots/normaluser.png) | ![Premium User](screenshots/premiumuser.png) | ![Admin User](screenshots/adminuser.png) |
+
+### Meal Planning
+
+| Main Screen | Edit Plan |
+|---|---|
+| ![Meal Planning Main](screenshots/meal_planning_main.png) | ![Meal Planning Edit](screenshots/meal_planning_edit.png) |
+
+| Search Meals | Meal Plan Summary |
+|---|---|
+| ![Meal Planning Search](screenshots/meal_planning_search.png) | ![Meal Planning Summary](screenshots/meal_planning_summary.png) | 
 ---
 
 ## 🚀 Getting Started
