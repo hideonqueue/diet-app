@@ -8,6 +8,7 @@ import '../models/meal_log.dart';
 import '../services/calorie_calculator.dart';
 import '../services/goal_calculator.dart';
 import '../services/report_service.dart';
+import 'pie_chart.dart';
 
 /// Daily / Weekly / Monthly calorie and macro reports.
 class ReportsScreen extends StatelessWidget {
@@ -175,18 +176,20 @@ class _DailyBody extends StatelessWidget {
           const SizedBox(height: 12),
           _ProteinProgress(consumed: n.proteinG, target: report.targets.proteinTargetG!),
         ],
-        if (n.macroKcal > 0) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              'Energy split: Protein ${_pct(n.proteinShare)} · '
-              'Carbs ${_pct(n.carbsShare)} · Fat ${_pct(n.fatShare)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
+        const SizedBox(height: 16),
+        Text('Where your calories come from',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        MacroDonut(nutrients: n),
+        Text(
+          'Share of energy: protein and carbs 4 kcal per gram, fat 9 kcal per gram.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         const Divider(height: 32),
         Text('By meal', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        MealDonut(caloriesByMeal: report.caloriesByMealType),
+        const SizedBox(height: 8),
         for (final type in MealType.values)
           ListTile(
             dense: true,
@@ -272,6 +275,15 @@ class _RangeBody extends StatelessWidget {
           const SizedBox(height: 8),
           const _GoalNote(),
         ],
+        const SizedBox(height: 24),
+        Text('Where your calories come from',
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        MacroDonut(nutrients: report.totals),
+        const SizedBox(height: 24),
+        Text('Calories by meal', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        MealDonut(caloriesByMeal: report.caloriesByMealType),
         const SizedBox(height: 24),
         DayBarChart(days: report.days, goal: goal),
         const SizedBox(height: 8),
