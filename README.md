@@ -16,7 +16,7 @@ Diet App is a mobile diet and nutrition tracking application designed to help us
 
 The application focuses on making nutrition tracking more accessible through Singaporean food options, nutritional calculations, and AI-powered food recognition.
 
-Users create an account, record meals, monitor calories and macronutrients, and review their nutritional progress. Each user's meals and profile are kept separate.
+Users create an account, record and plan meals, monitor calories and macronutrients, and review their nutritional progress. Each user's meals and profile are kept separate.
 
 ## ✨ Features
 
@@ -25,15 +25,26 @@ Users create an account, record meals, monitor calories and macronutrients, and 
 - Three roles: **Normal User**, **Premium User** and **Admin**.
 - New accounts are always Normal Users. Premium features need the Premium role and an active membership.
 - Admins see an admin home screen instead of the food diary.
-- Meals and profiles belong to the logged-in user, so users on the same phone never see each other's data.
+- Meals, meal plans and profiles belong to the logged-in user, so users on the same phone never see each other's data.
 - Passwords are never stored in plain text (see [Security and Privacy](#-security-and-privacy)).
 
 ### 🍱 Food and Meal Tracking
-- Search and select food items from the food database.
+- Search 92 starter foods, mainly Singapore hawker and kopitiam favourites.
 - Record daily food consumption.
 - Log meals and serving quantities.
 - Calculate nutritional values based on serving sizes.
-- Save and review meal records.
+- Choose a meal category and date for each entry.
+- Review and delete logged meals.
+
+### 📅 Meal Planning
+- Plan meals for any day, grouped by meal category.
+- Add, edit and remove planned foods and servings.
+- See total planned calories for the day.
+- Planned meals are kept separate from the food diary.
+
+### ⚖️ Food Comparison (Premium)
+- Compare calories, protein, carbohydrates and fat of two foods side by side.
+- Adjust the servings of each food.
 
 ### 🤖 AI-Powered Food Recognition
 - Capture or upload food photographs.
@@ -52,7 +63,8 @@ Users create an account, record meals, monitor calories and macronutrients, and 
 
 ### 👤 User Profile
 - Manage personal profile information.
-- View dietary information.
+- Record a dietary preference and allergies (saved to the profile; food lists are not yet filtered by them).
+- Get a personal calorie goal and protein target, with BMI and safety adjustments.
 - Monitor nutritional goals and progress.
 
 ---
@@ -160,8 +172,7 @@ https://diet-app-dpha.onrender.com/docs
 
 Before running the project, ensure you have installed:
 
-- Flutter SDK
-- Dart SDK
+- Flutter SDK (with Dart 3.14.2 or later)
 - Python 3
 - Git
 - Android Studio or Visual Studio Code
@@ -184,7 +195,9 @@ cd diet-app
 flutter pub get
 ```
 
-### 3. Configure the Backend
+### 3. Configure the Backend (optional)
+
+The app uses the deployed backend by default, so steps 3 to 5 are only needed to run your own copy.
 
 Navigate to the backend directory:
 
@@ -203,6 +216,8 @@ Activate the virtual environment on Windows:
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
+
+On macOS or Linux, use `source venv/bin/activate` instead.
 
 Install the required dependencies:
 
@@ -261,11 +276,7 @@ These are created by `lib/dev_seed.dart` and must be removed before the final de
 
 > If you installed an earlier version of the app, the database upgrades automatically and the first account to register adopts the meals and profile that were saved before accounts existed.
 
-The Flutter application is configured to communicate with the deployed production backend:
-
-```text
-https://diet-app-dpha.onrender.com
-```
+The Flutter application is configured to communicate with the deployed production backend. To use a local backend, change `baseUrl` in `lib/services/food_recognition_service.dart` (Android emulator: `http://10.0.2.2:8000`).
 
 ### 7. Run the Tests
 
@@ -273,7 +284,7 @@ https://diet-app-dpha.onrender.com
 flutter test
 ```
 
-This runs the calorie and goal calculators, the food data checks, the account tests (register, login, roles) and the tests that keep each user's data separate. No emulator is needed.
+This runs the calorie and goal calculators, the food data checks, the food comparison service, the account tests (register, login, roles) and the tests that keep each user's data separate. No emulator is needed.
 
 ---
 
@@ -284,11 +295,11 @@ lib/
   main.dart              App start-up and bottom navigation
   dev_seed.dart          Demo accounts (debug builds only)
   data/                  SQLite database, seed foods, user repository
-  models/                Food, meal log, profile, account
-  services/              Calculators, reports, AI recognition,
+  models/                Food, meal log, planned meal, comparison, profile, account
+  services/              Calculators, reports, food comparison, AI recognition,
                          auth_service, password_hasher, session_manager
-  screens/               Log meal, reports, profile, login, register,
-                         admin home
+  screens/               Intro, log meal, meal planning, food comparison,
+                         reports, profile, login, register, admin home
 backend/                 FastAPI service for AI food recognition
 test/                    Unit tests
 ```
@@ -369,6 +380,8 @@ build/app/outputs/flutter-apk/app-release.apk
 - [x] SQLite food database
 - [x] Manual food search
 - [x] Meal logging and nutritional calculations
+- [x] Meal planning
+- [x] Food comparison (Premium)
 - [x] Personalised calorie goals and protein targets
 - [x] Daily, weekly, and monthly nutrition reports
 - [x] AI-powered food photo recognition using Google Gemini
@@ -391,9 +404,8 @@ build/app/outputs/flutter-apk/app-release.apk
 - [ ] Ability to edit logged meals
 - [ ] Data export and backup
 - [ ] Personalised food recommendations
-- [ ] Meal planning
 - [ ] Cloud synchronisation, so an account works across devices
-- [ ] Premium-only features (weekly meal plans, grocery list, PDF export)
+- [ ] Premium-only features (weekly meal plans, grocery list, PDF export), in addition to food comparison
 - [ ] Admin tools (manage users, manage food data)
 - [ ] Carbohydrate and fat targets alongside calorie and protein targets
 
@@ -405,7 +417,7 @@ build/app/outputs/flutter-apk/app-release.apk
 - Password rule: at least 8 characters with a letter and a number.
 - Wrong email and wrong password show the same message, so the app does not reveal which emails are registered.
 - Suspended accounts cannot log in.
-- Accounts and meal records are stored on the device only. They are not sent to a server.
+- Accounts, meal plans and meal records are stored on the device only. They are not sent to a server.
 - Food photos are sent to Google Gemini through the backend for recognition. Users should be informed of this.
 - API credentials are stored using environment variables.
 - Gemini API keys are not included in the GitHub repository.
