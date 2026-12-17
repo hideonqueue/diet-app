@@ -16,9 +16,17 @@ Diet App is a mobile diet and nutrition tracking application designed to help us
 
 The application focuses on making nutrition tracking more accessible through Singaporean food options, nutritional calculations, and AI-powered food recognition.
 
-Users can record meals, monitor calories and macronutrients, and review their nutritional progress.
+Users create an account, record meals, monitor calories and macronutrients, and review their nutritional progress. Each user's meals and profile are kept separate.
 
 ## ✨ Features
+
+### 👥 User Accounts
+- Register with a display name, email and password, then log in and out.
+- Three roles: **Normal User**, **Premium User** and **Admin**.
+- New accounts are always Normal Users. Premium features need the Premium role and an active membership.
+- Admins see an admin home screen instead of the food diary.
+- Meals and profiles belong to the logged-in user, so users on the same phone never see each other's data.
+- Passwords are never stored in plain text (see [Security and Privacy](#-security-and-privacy)).
 
 ### 🍱 Food and Meal Tracking
 - Search and select food items from the food database.
@@ -58,7 +66,8 @@ Users can record meals, monitor calories and macronutrients, and review their nu
 | Backend | Python |
 | Backend Framework | FastAPI |
 | AI Food Recognition | Google Gemini API |
-| Database | SQLite |
+| Database | SQLite (on the device) |
+| Password Hashing | PBKDF2-HMAC-SHA256 (`cryptography` and `cryptography_flutter`) |
 | API Communication | REST API |
 | Backend Hosting | Render |
 | Version Control | Git and GitHub |
@@ -116,6 +125,17 @@ https://diet-app-dpha.onrender.com/docs
 |---|
 | ![Profile](screenshots/profile.jpg) |
 
+| LoginPage | Logout |
+|---|---|
+| ![LoginPage](screenshots/login.png) | ![LogoutPage](screenshots/logout.png) 
+
+| Register |
+|---|
+| ![Register](screenshots/register.png) |
+
+| NormalUser | PremiumUser | AdminUser |
+|---|---|---|
+| ![Normal](screenshots/normaluser.png) | ![Premium](screenshots/premiumuser.png) | ![Admin](screenshots/adminuser.png) 
 ---
 
 ## 🚀 Getting Started
@@ -211,10 +231,50 @@ Open another terminal in the project root directory and execute:
 flutter run
 ```
 
+On first launch, tap **New here? Register** to create an account, then log in.
+
+**Demo accounts (debug builds only):**
+
+| Email | Role | Password |
+|---|---|---|
+| `normal@example.com` | Normal User | `Password123!` |
+| `premium@example.com` | Premium User | `Password123!` |
+| `admin@example.com` | Admin | `Password123!` |
+
+These are created by `lib/dev_seed.dart` and must be removed before the final demo.
+
+> If you installed an earlier version of the app, the database upgrades automatically and the first account to register adopts the meals and profile that were saved before accounts existed.
+
 The Flutter application is configured to communicate with the deployed production backend:
 
 ```text
 https://diet-app-dpha.onrender.com
+```
+
+### 7. Run the Tests
+
+```bash
+flutter test
+```
+
+This runs the calorie and goal calculators, the food data checks, the account tests (register, login, roles) and the tests that keep each user's data separate. No emulator is needed.
+
+---
+
+## 🗂️ Project Structure
+
+```text
+lib/
+  main.dart              App start-up and bottom navigation
+  dev_seed.dart          Demo accounts (debug builds only)
+  data/                  SQLite database, seed foods, user repository
+  models/                Food, meal log, profile, account
+  services/              Calculators, reports, AI recognition,
+                         auth_service, password_hasher, session_manager
+  screens/               Log meal, reports, profile, login, register,
+                         admin home
+backend/                 FastAPI service for AI food recognition
+test/                    Unit tests
 ```
 
 ---
@@ -287,6 +347,9 @@ build/app/outputs/flutter-apk/app-release.apk
 ### ✅ Completed Features
 
 - [x] Flutter application and navigation
+- [x] User accounts: register, login, logout
+- [x] Normal / Premium / Admin roles
+- [x] Meals and profiles kept separate for each user
 - [x] SQLite food database
 - [x] Manual food search
 - [x] Meal logging and nutritional calculations
@@ -313,14 +376,21 @@ build/app/outputs/flutter-apk/app-release.apk
 - [ ] Data export and backup
 - [ ] Personalised food recommendations
 - [ ] Meal planning
-- [ ] User accounts and cloud synchronisation
+- [ ] Cloud synchronisation, so an account works across devices
+- [ ] Premium-only features (weekly meal plans, grocery list, PDF export)
+- [ ] Admin tools (manage users, manage food data)
 - [ ] Carbohydrate and fat targets alongside calorie and protein targets
-- [ ] Local user accounts and login system
 
 ---
 
 ## 🔐 Security and Privacy
 
+- Passwords are salted and hashed with PBKDF2-HMAC-SHA256 (600,000 rounds in release builds). The plain password is never saved.
+- Password rule: at least 8 characters with a letter and a number.
+- Wrong email and wrong password show the same message, so the app does not reveal which emails are registered.
+- Suspended accounts cannot log in.
+- Accounts and meal records are stored on the device only. They are not sent to a server.
+- Food photos are sent to Google Gemini through the backend for recognition. Users should be informed of this.
 - API credentials are stored using environment variables.
 - Gemini API keys are not included in the GitHub repository.
 - The backend handles communication with the Gemini API.
@@ -341,7 +411,7 @@ The application is intended for general nutrition tracking and informational pur
 
 ## 👨‍💻 Contributors
 
-Developed as part of a university diet and nutrition application project.
+Developed as part of the CSIT321 Final Year Project (FYP-26-S4-10), University of Wollongong, by Goh Yue Jun Eugene, Aragones Mark Jordan David, Mohamed Daril Bin Mohamed Kasim and Than Thar Tun.
 
 **GitHub Repository:**
 

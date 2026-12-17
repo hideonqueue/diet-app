@@ -93,9 +93,8 @@ class UserProfile {
     this.allergies = '',
   });
 
-  /// There is only ever one profile row on the device, so the id is always 1.
+  /// user_id is added by AppDatabase (it knows who is logged in).
   Map<String, Object?> toMap() => {
-    'id': 1,
     'age': age,
     'sex': sex.name,
     'height_cm': heightCm,
