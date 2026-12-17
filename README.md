@@ -44,7 +44,10 @@ Users create an account, record and plan meals, monitor calories and macronutrie
 
 ### ⚖️ Food Comparison (Premium)
 - Compare calories, protein, carbohydrates and fat of two foods side by side.
-- Adjust the servings of each food.
+- Search the food database to choose each food.
+- Adjust the servings of each food in steps of 0.5.
+- See a message if two foods have not been chosen, or if a chosen food is no longer in the database.
+- Normal Users see the button, but are told it is a Premium feature.
 
 ### 🤖 AI-Powered Food Recognition
 - Capture or upload food photographs.
@@ -100,6 +103,16 @@ The application uses Flutter for the frontend and a FastAPI backend for AI-power
 6. User confirms the recognised food and serving information.
 7. The application calculates the nutritional values.
 8. The meal is saved to the meal records.
+
+### Food Comparison Workflow
+
+1. Premium User taps **Compare Foods** on the Log a Meal screen.
+2. The application checks that the user has the Premium role and an active membership.
+3. User searches for and selects two foods.
+4. User sets the number of servings for each food and taps **Compare**.
+5. `FoodService` retrieves both foods from the SQLite food database.
+6. The application calculates the nutritional values for the chosen servings.
+7. Calories, protein, carbohydrates and fat are displayed side by side.
 
 ### Backend Deployment
 
@@ -164,6 +177,13 @@ https://diet-app-dpha.onrender.com/docs
 | Search Meals | Meal Plan Summary |
 |---|---|
 | ![Meal Planning Search](screenshots/meal_planning_search.png) | ![Meal Planning Summary](screenshots/meal_planning_summary.png) | 
+
+### Food Comparison (Premium)
+
+| Compare Foods Button | Comparison Result |
+|---|---|
+| ![Compare Foods Button](screenshots/1797425111864_image.png) | ![Comparison Result](screenshots/1797425172435_image.png) |
+
 ---
 
 ## 🚀 Getting Started
