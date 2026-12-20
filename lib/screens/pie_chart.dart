@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+
 import '../models/meal_log.dart';
 import '../services/calorie_calculator.dart';
 
@@ -20,15 +22,16 @@ class PieSlice {
   });
 }
 
-const _proteinColor = Color(0xFF1E88E5); // blue
-const _carbsColor = Color(0xFFFFB300); // amber
-const _fatColor = Color(0xFFE53935); // red
+// Same colours as the plate on the Today screen (see theme/app_theme.dart).
+const _proteinColor = AppColors.protein;
+const _carbsColor = AppColors.carbs;
+const _fatColor = AppColors.fat;
 
 const _mealColors = <MealType, Color>{
-  MealType.breakfast: Color(0xFFFB8C00),
-  MealType.lunch: Color(0xFF43A047),
-  MealType.dinner: Color(0xFF3949AB),
-  MealType.snack: Color(0xFF8E24AA),
+  MealType.breakfast: AppColors.breakfast,
+  MealType.lunch: AppColors.lunch,
+  MealType.dinner: AppColors.dinner,
+  MealType.snack: AppColors.snack,
 };
 
 String _grams(double g) => '${g.round()} g';

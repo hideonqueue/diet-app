@@ -7,6 +7,8 @@ import '../models/planned_meal.dart';
 import '../models/user_settings.dart';
 import '../services/dietary_checker.dart';
 import 'dietary_widgets.dart';
+import 'today_plate.dart';
+import '../theme/app_theme.dart';
 
 class MealPlanningScreen extends StatefulWidget {
   const MealPlanningScreen({super.key});
@@ -408,7 +410,7 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
     final dateText = MaterialLocalizations.of(context).formatMediumDate(_selectedDate);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Meal Planning')),
+      appBar: AppBar(title: const Text('Plan')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -467,7 +469,7 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
                     ),
                   if (cautions > 0)
                     _PlanAlertBanner(
-                      color: Colors.orange.shade800,
+                      color: AppColors.teh,
                       icon: Icons.warning_amber_rounded,
                       text: '$cautions planned food${cautions == 1 ? ' has' : 's have'} '
                           'a health caution for your medical conditions.',
@@ -478,8 +480,16 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
                       child: Column(
                         children: [
                           ListTile(
-                            leading: const Icon(Icons.restaurant_outlined),
-                            title: Text(mealType.label),
+                            // Same colour as this meal on the Today plate.
+                            leading: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                  color: mealColor(mealType), shape: BoxShape.circle),
+                            ),
+                            minLeadingWidth: 12,
+                            title: Text(mealType.label,
+                                style: Theme.of(context).textTheme.titleLarge),
                             trailing: IconButton(
                               icon: const Icon(Icons.add_circle_outline),
                               tooltip: 'Add ${mealType.label}',
@@ -487,9 +497,13 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
                             ),
                           ),
                           if (!meals.any((meal) => meal.mealType == mealType))
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 16),
-                              child: Text('No food planned yet'),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(52, 0, 20, 16),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text('Nothing planned yet. Tap + to add a food.',
+                                    style: Theme.of(context).textTheme.bodySmall),
+                              ),
                             ),
                           for (final meal in meals.where(
                             (meal) => meal.mealType == mealType,

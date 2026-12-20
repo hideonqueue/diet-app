@@ -30,3 +30,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Variable fonts (Open Font License, see assets/fonts/OFL-*.txt).
+  # lib/theme/app_theme.dart sets their weight with FontVariation.
+  fonts:
+    - family: Bricolage
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque.ttf
+    - family: Instrument
+      fonts:
+        - asset: assets/fonts/InstrumentSans.ttf

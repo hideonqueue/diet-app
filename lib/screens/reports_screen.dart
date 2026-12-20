@@ -9,6 +9,7 @@ import '../services/calorie_calculator.dart';
 import '../services/goal_calculator.dart';
 import '../services/report_service.dart';
 import 'pie_chart.dart';
+import '../theme/app_theme.dart';
 
 /// Daily / Weekly / Monthly calorie and macro reports.
 class ReportsScreen extends StatelessWidget {
@@ -157,7 +158,7 @@ class _DailyBody extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           diff >= 0 ? '${diff.round()} kcal remaining' : '${(-diff).round()} kcal over goal',
-          style: TextStyle(color: diff >= 0 ? null : Colors.orange),
+          style: TextStyle(color: diff >= 0 ? null : AppColors.teh),
         ),
         const Divider(height: 32),
         Text('Macros', style: Theme.of(context).textTheme.titleSmall),
@@ -324,7 +325,7 @@ class _ProteinProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = GoalCalculator.proteinStatus(consumedG: consumed, targetG: target);
-    final color = status == ProteinStatus.within ? Colors.green : Colors.orange;
+    final color = status == ProteinStatus.within ? AppColors.pandan : AppColors.teh;
     final ratio = target <= 0 ? 0.0 : math.min(consumed / target, 1.0);
 
     return Column(
@@ -391,7 +392,7 @@ class DayBarChart extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: _labelHeight + goal / maxY * _chartHeight,
-            child: Container(height: 1, color: Colors.redAccent),
+            child: Container(height: 1, color: AppColors.chilli),
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -406,7 +407,7 @@ class DayBarChart extends StatelessWidget {
                         height: d.calories / maxY * _chartHeight,
                         margin: EdgeInsets.symmetric(horizontal: days.length > 14 ? 1 : 4),
                         decoration: BoxDecoration(
-                          color: d.calories > goal ? Colors.orange : primary,
+                          color: d.calories > goal ? AppColors.teh : primary,
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                         ),
                       ),

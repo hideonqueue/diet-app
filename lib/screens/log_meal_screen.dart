@@ -17,6 +17,8 @@ import '../services/recommendation_service.dart';
 import 'dietary_widgets.dart';
 import 'food_comparison_screen.dart';
 import 'preferences_screen.dart';
+import 'today_plate.dart';
+import '../theme/app_theme.dart';
 import 'variety_comparison_screen.dart';
 import 'voice_log_screen.dart';
 
@@ -56,6 +58,13 @@ class _LogMealScreenState extends State<LogMealScreen> {
   List<Recommendation> _recommendations = const [];
   MealType _recommendedMeal = MealType.lunch;
 
+  // Today so far, for the plate at the top.
+  double _goal = CalorieCalculator.defaultDailyGoal;
+  double? _proteinTarget;
+  bool _personalGoal = false;
+  Map<MealType, double> _todayByMeal = const {};
+  Nutrients _todayTotals = const Nutrients();
+
   @override
   void initState() {
     super.initState();
@@ -79,9 +88,17 @@ class _LogMealScreenState extends State<LogMealScreen> {
       final eatenToday = recentLogs
           .where((l) => !l.loggedAt.isBefore(today))
           .fold<double>(0, (sum, l) => sum + l.calories);
-      final goal = profile == null
-          ? CalorieCalculator.defaultDailyGoal
-          : GoalCalculator.calculate(profile).calorieGoal;
+      final plan = profile == null ? null : GoalCalculator.calculate(profile);
+      final goal = plan?.calorieGoal ?? CalorieCalculator.defaultDailyGoal;
+      final todayLogs = recentLogs.where((l) => !l.loggedAt.isBefore(today));
+      final byMeal = <MealType, double>{};
+      var protein = 0.0, carbs = 0.0, fat = 0.0;
+      for (final l in todayLogs) {
+        byMeal[l.mealType] = (byMeal[l.mealType] ?? 0) + l.calories;
+        protein += l.proteinG;
+        carbs += l.carbsG;
+        fat += l.fatG;
+      }
       final meal = RecommendationService.mealFor(now);
       final recommendations = settings.showRecommendations
           ? RecommendationService.recommend(
@@ -99,6 +116,12 @@ class _LogMealScreenState extends State<LogMealScreen> {
         _settings = settings;
         _recommendations = recommendations;
         _recommendedMeal = meal;
+        _goal = goal;
+        _proteinTarget = plan?.proteinTargetG;
+        _personalGoal = plan != null;
+        _todayByMeal = byMeal;
+        _todayTotals = Nutrients(
+            calories: eatenToday, proteinG: protein, carbsG: carbs, fatG: fat);
       });
     } catch (e) {
       debugPrint('Could not load profile for recommendations: $e');
@@ -284,12 +307,17 @@ class _LogMealScreenState extends State<LogMealScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Log a Meal'),
+        title: const Text('Today'),
         actions: [
-          IconButton(
-            tooltip: 'Log by voice',
-            icon: const Icon(Icons.mic),
-            onPressed: _openVoiceLog,
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: Center(
+              child: Text(
+                DateFormat('EEE d MMM').format(DateTime.now()),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ),
           ),
         ],
       ),
@@ -315,36 +343,54 @@ class _LogMealScreenState extends State<LogMealScreen> {
           return ListView(
             padding: const EdgeInsets.only(bottom: 20),
             children: [
-              // Camera and Gallery buttons
               Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => _pickImage(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt),
-                        label: const Text('Scan Food'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _pickImage(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library),
-                        label: const Text('Gallery'),
-                      ),
-                    ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: TodayPlate(
+                  goal: _goal,
+                  byMeal: _todayByMeal,
+                  proteinG: _todayTotals.proteinG,
+                  carbsG: _todayTotals.carbsG,
+                  fatG: _todayTotals.fatG,
+                  proteinTargetG: _proteinTarget,
+                  isPersonalGoal: _personalGoal,
                 ),
               ),
 
+              // Three ways to log: photo, gallery, voice.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: OutlinedButton.icon(
-                  onPressed: _openVoiceLog,
-                  icon: const Icon(Icons.mic),
-                  label: const Text('Say what you ate'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: FilledButton.icon(
+                        onPressed: () => _pickImage(ImageSource.camera),
+                        icon: const Icon(Icons.camera_alt_outlined),
+                        label: const Text('Scan food'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 4,
+                      child: OutlinedButton.icon(
+                        onPressed: _openVoiceLog,
+                        icon: const Icon(Icons.mic_none),
+                        label: const Text('Say it'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      tooltip: 'Choose a photo',
+                      onPressed: () => _pickImage(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(50, 50),
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+                        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant, width: 1.2),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -360,7 +406,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
               // Image preview and AI recognition
               if (_selectedImage != null)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -408,7 +454,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
                         const SizedBox(height: 10),
                         Text(
                           _recognitionError!,
-                          style: const TextStyle(color: Colors.red),
+                          style: const TextStyle(color: AppColors.chilli),
                         ),
                       ],
 
@@ -560,14 +606,14 @@ class _LogMealScreenState extends State<LogMealScreen> {
 
               // Compare Foods (US24) and AI variety comparison
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _openCompareFoods,
                         icon: const Icon(Icons.compare_arrows),
-                        label: const Text('Compare Foods'),
+                        label: const Text('Compare'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -575,7 +621,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _openVarietyComparison,
                         icon: const Icon(Icons.auto_awesome),
-                        label: const Text('Compare Varieties'),
+                        label: const Text('Varieties'),
                       ),
                     ),
                   ],
@@ -584,7 +630,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
 
               // Food search
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: TextField(
                   controller: _searchController,
                   decoration: const InputDecoration(
@@ -643,7 +689,12 @@ class _LogMealScreenState extends State<LogMealScreen> {
                           children: [
                             FoodWarningIcon(warnings: warnings),
                             const SizedBox(width: 6),
-                            Text('${food.caloriesPerServing.round()} kcal'),
+                            Text(
+                              '${food.caloriesPerServing.round()}',
+                              style: AppFonts.heading(18, weight: 700),
+                            ),
+                            Text(' kcal',
+                                style: Theme.of(context).textTheme.bodySmall),
                           ],
                         ),
                         onTap: () => _openLogDialog(food),
@@ -680,7 +731,7 @@ class _RecommendationsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -690,8 +741,6 @@ class _RecommendationsCard extends StatelessWidget {
               padding: const EdgeInsets.only(left: 16, right: 4),
               child: Row(
                 children: [
-                  const Icon(Icons.recommend_outlined),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Recommended for ${meal.label.toLowerCase()}',

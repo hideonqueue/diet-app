@@ -6,6 +6,7 @@ import '../models/dietary.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/goal_calculator.dart';
+import '../theme/app_theme.dart';
 import 'logout_dialog.dart';
 import 'preferences_screen.dart';
 
@@ -353,7 +354,7 @@ class _PlanCard extends StatelessWidget {
             ),
             for (final note in plan.notes) ...[
               const SizedBox(height: 8),
-              Text(note, style: const TextStyle(color: Colors.orange)),
+              Text(note, style: const TextStyle(color: AppColors.teh)),
             ],
           ],
         ),

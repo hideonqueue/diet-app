@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+import 'today_plate.dart';
+
 /// Animated intro shown when the app opens.
 ///
 /// Plays a short animation (logo pops in, title and tagline fade up), then
@@ -107,84 +110,49 @@ class _IntroScreenState extends State<IntroScreen>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _goToApp, // tap to skip
       child: Scaffold(
-        body: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                scheme.primaryContainer,
-                scheme.surface,
-                scheme.secondaryContainer,
-              ],
-            ),
-          ),
-          child: SafeArea(
+        backgroundColor: AppColors.pandan,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
+                // The plate pops in, then its ring fills meal by meal.
                 FadeTransition(
                   opacity: _logoFade,
                   child: ScaleTransition(
                     scale: _logoScale,
-                    child: Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: scheme.primary,
-                        boxShadow: [
-                          BoxShadow(
-                            color: scheme.primary.withValues(alpha: 0.35),
-                            blurRadius: 32,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.restaurant_menu,
-                        size: 56,
-                        color: scheme.onPrimary,
-                      ),
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedBuilder(
+                      animation: _taglineFade,
+                      builder: (context, _) =>
+                          PlateMark(size: 132, progress: 0.15 + 0.85 * _titleFade.value),
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
-
-                // Title
+                const SizedBox(height: 36),
                 FadeTransition(
                   opacity: _titleFade,
                   child: SlideTransition(
                     position: _titleSlide,
                     child: Text(
                       'Diet App',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                            color: scheme.onSurface,
-                          ),
+                      style: AppFonts.heading(64,
+                          weight: 800, width: 78, color: Colors.white, height: 0.95),
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-
-                // Tagline
+                const SizedBox(height: 12),
                 FadeTransition(
                   opacity: _taglineFade,
                   child: Text(
-                    'Eat well. Track easy.',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          letterSpacing: 0.8,
-                        ),
+                    'Hawker food, counted.',
+                    style: AppFonts.heading(24, weight: 600, color: AppColors.kaya),
                   ),
                 ),
               ],

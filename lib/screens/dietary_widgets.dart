@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/dietary_checker.dart';
+import '../theme/app_theme.dart';
 
 /// Red for foods to avoid, orange for health cautions.
 Color warningColor(BuildContext context, WarningLevel level) =>
     level == WarningLevel.avoid
         ? Theme.of(context).colorScheme.error
-        : Colors.orange.shade800;
+        : AppColors.teh;
 
 /// A small icon for food lists. Empty when there is nothing to say.
 class FoodWarningIcon extends StatelessWidget {
