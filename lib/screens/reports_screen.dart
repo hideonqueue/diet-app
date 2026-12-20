@@ -134,8 +134,6 @@ class _ReportViewState extends State<ReportView> {
 
 String _fmtServings(double s) => s == s.roundToDouble() ? s.toInt().toString() : s.toString();
 
-String _pct(double share) => '${(share * 100).round()}%';
-
 class _DailyBody extends StatelessWidget {
   const _DailyBody({required this.report});
   final CalorieReport report;

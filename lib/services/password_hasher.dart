@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 
 /// Salted PBKDF2-HMAC-SHA256. Stored as ONE string:
-///   pbkdf2-sha256:<iterations>:<salt base64>:<hash base64>
+///   `pbkdf2-sha256:<iterations>:<salt base64>:<hash base64>`
 /// The iteration count is stored with each hash, so it can be raised later
 /// without locking existing accounts out.
 class PasswordHasher {

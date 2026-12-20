@@ -1,4 +1,3 @@
-import 'package:cryptography_flutter/cryptography_flutter.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
@@ -19,9 +18,8 @@ import 'services/session_manager.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Use the phone's native crypto for password hashing. Without this the
-  // 600,000-round hash runs in plain Dart and is far too slow on a phone.
-  FlutterCryptography.enable();
+  // The cryptography_flutter package now switches on the phone's native
+  // crypto by itself, so password hashing stays fast without any setup here.
 
   final db = AppDatabase.instance;
   final users = UserRepository(db);

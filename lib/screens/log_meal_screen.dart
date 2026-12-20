@@ -30,6 +30,9 @@ class _LogMealScreenState extends State<LogMealScreen> {
 
   XFile? _selectedImage;
 
+  // Camera or gallery, so "Retake Photo" opens the same one again.
+  ImageSource _lastSource = ImageSource.camera;
+
   bool _isRecognizing = false;
   String? _recognitionError;
   Map<String, dynamic>? _recognizedFood;
@@ -38,6 +41,14 @@ class _LogMealScreenState extends State<LogMealScreen> {
 
   late Future<List<FoodItem>> _foods =
       AppDatabase.instance.searchFoods('');
+
+  // The AI's confidence (0 to 1) as a whole percentage. Copes with the value
+  // arriving as text or missing, instead of crashing the screen.
+  static int _confidencePercent(Object? value) {
+    final n = value is num ? value.toDouble() : double.tryParse('$value');
+    if (n == null || !n.isFinite) return 0;
+    return (n.clamp(0, 1) * 100).round();
+  }
 
   // Normalise food names before comparing them.
   String _normaliseFoodName(String name) {
@@ -98,6 +109,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
     if (image == null || !mounted) return;
 
     setState(() {
+      _lastSource = source;
       _selectedImage = image;
       _recognizedFood = null;
       _matchedFood = null;
@@ -186,7 +198,10 @@ class _LogMealScreenState extends State<LogMealScreen> {
       body: FutureBuilder<List<FoodItem>>(
         future: _foods,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+          // Only show the spinner on the very first load. While a new search
+          // runs, keep showing the previous results, so the search box (and
+          // the keyboard) stays on screen as you type.
+          if (!snap.hasData && !snap.hasError) {
             return const Center(
               child: CircularProgressIndicator(),
             );
@@ -241,9 +256,11 @@ class _LogMealScreenState extends State<LogMealScreen> {
                       TextButton.icon(
                         onPressed: _isRecognizing
                             ? null
-                            : () => _pickImage(ImageSource.camera),
+                            : () => _pickImage(_lastSource),
                         icon: const Icon(Icons.refresh),
-                        label: const Text('Retake Photo'),
+                        label: Text(_lastSource == ImageSource.camera
+                            ? 'Retake Photo'
+                            : 'Choose Another Photo'),
                       ),
 
                       FilledButton.icon(
@@ -302,7 +319,7 @@ class _LogMealScreenState extends State<LogMealScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   'Confidence: '
-                                  '${((_recognizedFood!['confidence'] as num?)?.toDouble() ?? 0) * 100 ~/ 1}%',
+                                  '${_confidencePercent(_recognizedFood!['confidence'])}%',
                                 ),
                               ],
                             ),
@@ -491,6 +508,7 @@ class _LogDialog extends StatefulWidget {
 class _LogDialogState extends State<_LogDialog> {
   double _servings = 1;
   DateTime _date = DateTime.now();
+  bool _saving = false;
 
   late MealType _mealType = _guessMealType();
 
@@ -521,6 +539,10 @@ class _LogDialogState extends State<_LogDialog> {
   }
 
   Future<void> _save() async {
+    // A quick double tap would otherwise log the meal twice.
+    if (_saving) return;
+    setState(() => _saving = true);
+
     final now = DateTime.now();
     final n = _nutrients;
 
@@ -542,7 +564,16 @@ class _LogDialogState extends State<_LogDialog> {
       ),
     );
 
-    await AppDatabase.instance.insertMealLog(log);
+    try {
+      await AppDatabase.instance.insertMealLog(log);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save this meal: $e')),
+      );
+      return;
+    }
 
     if (!mounted) return;
 
@@ -628,7 +659,7 @@ class _LogDialogState extends State<_LogDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _save,
+          onPressed: _saving ? null : _save,
           child: const Text('Save'),
         ),
       ],
