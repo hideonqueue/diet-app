@@ -4,6 +4,9 @@ import '../data/app_database.dart';
 import '../models/food_item.dart';
 import '../models/meal_log.dart';
 import '../models/planned_meal.dart';
+import '../models/user_settings.dart';
+import '../services/dietary_checker.dart';
+import 'dietary_widgets.dart';
 
 class MealPlanningScreen extends StatefulWidget {
   const MealPlanningScreen({super.key});
@@ -17,10 +20,47 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
   late Future<List<PlannedMeal>> _plannedMeals;
   bool _saving = false;
 
+  DietaryChecker _checker = DietaryChecker(null);
+  UserSettings _settings = const UserSettings();
+
   @override
   void initState() {
     super.initState();
     _plannedMeals = AppDatabase.instance.getPlannedMealsForDate(_selectedDate);
+    _loadRestrictions();
+    AppDatabase.instance.changes.addListener(_loadRestrictions);
+  }
+
+  @override
+  void dispose() {
+    AppDatabase.instance.changes.removeListener(_loadRestrictions);
+    super.dispose();
+  }
+
+  /// Allergies, diet and conditions change when the profile is saved.
+  Future<void> _loadRestrictions() async {
+    try {
+      final profile = await AppDatabase.instance.getProfile();
+      final settings = await AppDatabase.instance.getSettings();
+      if (!mounted) return;
+      setState(() {
+        _checker = DietaryChecker(profile);
+        _settings = settings;
+      });
+    } catch (e) {
+      debugPrint('Could not load dietary profile: $e');
+    }
+  }
+
+  /// Warnings for a planned meal, using the food's per-serving nutrients.
+  List<FoodWarning> _warningsFor(PlannedMeal meal) {
+    final s = meal.servings > 0 ? meal.servings : 1;
+    return _checker.checkNamed(
+      meal.foodName,
+      carbsG: meal.carbsG / s,
+      fatG: meal.fatG / s,
+      proteinG: meal.proteinG / s,
+    );
   }
 
   void _refreshMeals() {
@@ -76,21 +116,37 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
                         return const Center(child: Text('Unable to load foods.'));
                       }
 
-                      final foods = snapshot.data ?? [];
+                      final all = snapshot.data ?? [];
+                      final foods = [
+                        for (final f in all)
+                          if (!_settings.hideAvoidFoods || !_checker.shouldAvoid(f)) f,
+                      ];
                       if (foods.isEmpty) {
-                        return const Center(child: Text('No matching foods found.'));
+                        return Center(
+                          child: Text(all.isEmpty
+                              ? 'No matching foods found.'
+                              : 'All matching foods clash with your allergies or diet.'),
+                        );
                       }
 
                       return ListView.builder(
                         itemCount: foods.length,
                         itemBuilder: (context, index) {
                           final food = foods[index];
+                          final warnings = _checker.check(food);
                           return ListTile(
                             title: Text(food.name),
-                            subtitle: Text(
-                              '${food.serving} - '
-                              '${food.caloriesPerServing.toStringAsFixed(0)} kcal',
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${food.serving} - '
+                                  '${food.caloriesPerServing.toStringAsFixed(0)} kcal',
+                                ),
+                                FoodWarningText(warnings: warnings),
+                              ],
                             ),
+                            trailing: FoodWarningIcon(warnings: warnings),
                             onTap: () => Navigator.of(dialogContext).pop(food),
                           );
                         },
@@ -172,6 +228,11 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
     final date = _selectedDate;
     final food = await _chooseFood();
     if (!mounted || food == null) return;
+
+    // Alert before planning a food that clashes with allergies or diet.
+    final ok = await confirmFoodWarnings(context, food.name, _checker.check(food),
+        action: 'Plan anyway');
+    if (!mounted || !ok) return;
 
     final servings = await _chooseServings(food);
     if (!mounted || servings == null) return;
@@ -384,9 +445,33 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
                 (total, meal) => total + meal.calories,
               );
 
+              final clashes = [
+                for (final meal in meals)
+                  if (_warningsFor(meal).any((w) => w.level == WarningLevel.avoid))
+                    meal.foodName,
+              ];
+              final cautions = meals
+                  .where((m) => _warningsFor(m).isNotEmpty)
+                  .length - clashes.length;
+
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (clashes.isNotEmpty)
+                    _PlanAlertBanner(
+                      color: Theme.of(context).colorScheme.error,
+                      icon: Icons.block,
+                      text: 'Food alert: ${clashes.join(', ')} '
+                          '${clashes.length == 1 ? 'clashes' : 'clash'} with your '
+                          'allergies or diet. Check the details below.',
+                    ),
+                  if (cautions > 0)
+                    _PlanAlertBanner(
+                      color: Colors.orange.shade800,
+                      icon: Icons.warning_amber_rounded,
+                      text: '$cautions planned food${cautions == 1 ? ' has' : 's have'} '
+                          'a health caution for your medical conditions.',
+                    ),
                   for (final mealType in MealType.values)
                     Card(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -410,10 +495,17 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
                             (meal) => meal.mealType == mealType,
                           ))
                             ListTile(
+                              leading: FoodWarningIcon(warnings: _warningsFor(meal)),
                               title: Text(meal.foodName),
-                              subtitle: Text(
-                                '${meal.servings} servings · '
-                                '${meal.calories.toStringAsFixed(0)} kcal',
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${meal.servings} servings · '
+                                    '${meal.calories.toStringAsFixed(0)} kcal',
+                                  ),
+                                  FoodWarningText(warnings: _warningsFor(meal)),
+                                ],
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -448,6 +540,40 @@ class _MealPlanningScreenState extends State<MealPlanningScreen> {
               );
             },
           ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _PlanAlertBanner extends StatelessWidget {
+  const _PlanAlertBanner({
+    required this.color,
+    required this.icon,
+    required this.text,
+  });
+
+  final Color color;
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
         ],
       ),
     );

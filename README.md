@@ -35,9 +35,22 @@ Users create an account, record and plan meals, monitor calories and macronutrie
 - Calculate nutritional values based on serving sizes.
 - Choose a meal category and date for each entry.
 - Review and delete logged meals.
+- **Recommended for you:** suggestions for the next meal that fit your remaining calories, allergies, diet and medical conditions. Customise the focus (balanced, high protein, lower calorie, less sugar, less salt), pick favourite kinds of food, and tap "Not for me" to stop a food being suggested.
+
+### 🎙️ Voice Food Logging (AI)
+- Tap the microphone and say what you ate, e.g. "two chicken rice and a kopi O kosong for lunch".
+- The phone turns speech into text (Singapore English when available), then Gemini finds each food, the servings and the meal.
+- Check the list, fix servings, and log everything at once. Typing the sentence works too.
+- Foods not in the food list are added with the AI's estimated nutrition.
+
+### 🍜 Compare Singapore Food Varieties (AI)
+- Type a dish (chicken rice, carrot cake, prata, kopi...) and Gemini compares its common Singapore varieties: calories, protein, carbs, fat, sugar and sodium per typical serving.
+- Highlights the best everyday pick, with a tip for each variety and anything to watch out for given your allergies, diet and conditions.
+- Sort by fewest calories, most protein, least sugar or least salt, and log a variety straight away.
 
 ### 📅 Meal Planning
 - Plan meals for any day, grouped by meal category.
+- **Food alerts:** planned foods that clash with your allergies or diet are flagged in red, with a banner at the top of the day, and you are asked to confirm before planning one. Health cautions (e.g. high salt with high blood pressure) are shown in orange.
 - Add, edit and remove planned foods and servings.
 - See total planned calories for the day.
 - Planned meals are kept separate from the food diary.
@@ -54,6 +67,12 @@ Users create an account, record and plan meals, monitor calories and macronutrie
 - Calculate nutritional values using matched food database entries.
 - Save recognised food directly as a meal entry.
 
+### 🔔 Reminders
+- Daily reminders to log breakfast, lunch, dinner and snacks, at times you choose (Profile → tune icon).
+- Each reminder lists that day's planned food, with a ⚠ alert if a planned food clashes with your allergies or diet.
+- Today's reminder is skipped once you've logged that meal, and an optional evening reminder asks you to plan tomorrow if you haven't yet.
+- Works on Android, iPhone and Mac. Reminders are scheduled a week ahead and refreshed whenever the app is opened.
+
 ### 📊 Nutrition Tracking
 - Monitor daily calorie intake.
 - Track protein, carbohydrates, and fats.
@@ -63,7 +82,8 @@ Users create an account, record and plan meals, monitor calories and macronutrie
 
 ### 👤 User Profile
 - Manage personal profile information.
-- Record a dietary preference and allergies (saved to the profile; food lists are not yet filtered by them).
+- Record a dietary preference (halal, vegetarian, vegan), allergies (peanuts, tree nuts, shellfish, fish, egg, dairy, soy, gluten, sesame), other foods to avoid, and medical conditions (diabetes, high blood pressure, high cholesterol, kidney disease).
+- Every food list shows warnings for these, can hide foods to avoid, and asks you to confirm before logging or planning one. Food contents are in `lib/data/food_tags.dart` and describe the typical hawker version, so the app reminds users to check with the stall.
 - Get a personal calorie goal and protein target, with BMI and safety adjustments.
 - Monitor nutritional goals and progress.
 
@@ -120,6 +140,10 @@ https://diet-app-dpha.onrender.com/docs
 | GET | `/` | Check whether the backend is running |
 | GET | `/health` | Check backend health and Gemini configuration |
 | POST | `/recognize-food` | Recognise food from an uploaded image |
+| POST | `/compare-varieties` | Compare the Singapore varieties of a dish (JSON: `dish`, `candidates`, `allergens`, `diet`, `conditions`) |
+| POST | `/parse-meal` | Turn a spoken or typed sentence into foods and servings (JSON: `text`, `candidates`) |
+
+Only the user's restrictions (allergens, diet, conditions) are sent to the AI, never their name, email or body details.
 
 ---
 

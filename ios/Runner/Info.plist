@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera lets you photograph your food so the app can recognise it.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a food photo from your library so the app can recognise it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The microphone lets you say what you ate to log it by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Speech recognition turns what you say into text so the app can log your food.</string>
 </dict>
 </plist>

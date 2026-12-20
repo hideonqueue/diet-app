@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/food_item.dart';
 import '../models/meal_log.dart';
 import '../models/user_profile.dart';
+import '../models/user_settings.dart';
 import 'seed_foods.dart';
 import '../models/planned_meal.dart';
 
@@ -24,8 +25,11 @@ class AppDatabase {
   /// Version 4: adds the user_profile table (profile and goals).
   /// Version 5: adds accounts (user_account, premium_membership), and makes
   /// meal_logs and user_profile belong to a user (user_id).
+  /// Version 6: adds planned_meals.
+  /// Version 7: adds allergens and medical conditions to the profile, and
+  /// the user_settings table (recommendation and reminder settings).
   /// Raise this number whenever you add foods to seedFoods.
-  static const int _dbVersion = 6;
+  static const int _dbVersion = 7;
 
   /// Bumps every time meal logs change, so screens (e.g. reports) can refresh.
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
@@ -91,6 +95,7 @@ class AppDatabase {
     await _createProfileTable(db);
     await _createAccountTables(db);
     await _createPlannedMealsTable(db);
+    await _createSettingsTable(db);
 
     final batch = db.batch();
     for (final food in seedFoods) {
@@ -186,7 +191,28 @@ class AppDatabase {
     if (oldVersion < 6) {
       await _createPlannedMealsTable(db);
     }
+    if (oldVersion < 7) {
+      // A v4/v5 upgrade above already built the table with these columns.
+      final cols = await db.rawQuery('PRAGMA table_info(user_profile)');
+      final names = cols.map((c) => c['name']).toSet();
+      if (!names.contains('allergens')) {
+        await db.execute(
+            "ALTER TABLE user_profile ADD COLUMN allergens TEXT NOT NULL DEFAULT ''");
+      }
+      if (!names.contains('medical_conditions')) {
+        await db.execute(
+            "ALTER TABLE user_profile ADD COLUMN medical_conditions TEXT NOT NULL DEFAULT ''");
+      }
+      await _createSettingsTable(db);
+    }
   }
+
+  /// One row per user: their settings as JSON (see models/user_settings.dart).
+  Future<void> _createSettingsTable(Database db) => db.execute('''
+    CREATE TABLE IF NOT EXISTS user_settings(
+      user_id INTEGER PRIMARY KEY,
+      data TEXT NOT NULL
+    )''');
 
   Future<void> _createAccountTables(Database db) async {
     await db.execute('''
@@ -231,7 +257,9 @@ class AppDatabase {
       activity TEXT NOT NULL,
       goal TEXT NOT NULL,
       dietary_preference TEXT NOT NULL,
-      allergies TEXT NOT NULL DEFAULT ''
+      allergies TEXT NOT NULL DEFAULT '',
+      allergens TEXT NOT NULL DEFAULT '',
+      medical_conditions TEXT NOT NULL DEFAULT ''
     )''');
 
 
@@ -275,6 +303,41 @@ class AppDatabase {
     return rows.map(FoodItem.fromMap).toList();
   }
 
+  /// The food called exactly [name] (ignoring case), or null.
+  Future<FoodItem?> findFoodByName(String name) async {
+    final db = await _database;
+    final rows = await db.query('foods',
+        where: 'name = ? COLLATE NOCASE', whereArgs: [name.trim()], limit: 1);
+    return rows.isEmpty ? null : FoodItem.fromMap(rows.first);
+  }
+
+  /// Adds a food (e.g. an AI estimate the user wants to log) and returns it
+  /// with its new id. If a food with the same name exists, returns that one.
+  Future<FoodItem> addFood(FoodItem food) async {
+    final existing = await findFoodByName(food.name);
+    if (existing != null) return existing;
+    final db = await _database;
+    final id = await db.insert('foods', {
+      'name': food.name.trim(),
+      'category': food.category,
+      'serving': food.serving,
+      'calories': food.caloriesPerServing,
+      'protein': food.proteinG,
+      'carbs': food.carbsG,
+      'fat': food.fatG,
+    });
+    return FoodItem(
+      id: id,
+      name: food.name.trim(),
+      category: food.category,
+      serving: food.serving,
+      caloriesPerServing: food.caloriesPerServing,
+      proteinG: food.proteinG,
+      carbsG: food.carbsG,
+      fatG: food.fatG,
+    );
+  }
+
   /// Both foods by id (US24). A food that no longer exists is left out.
   Future<Map<int, FoodItem>> getNutritionalValues(int food1Id, int food2Id) async {
     final db = await _database;
@@ -303,6 +366,27 @@ class AppDatabase {
     await db.insert(
       'user_profile',
       {...profile.toMap(), 'user_id': _uid},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    changes.value++;
+  }
+
+  // ---- Settings ----
+
+  /// The logged-in user's settings, or defaults if none are saved yet.
+  Future<UserSettings> getSettings() async {
+    final db = await _database;
+    final rows = await db.query('user_settings',
+        where: 'user_id = ?', whereArgs: [_uid], limit: 1);
+    if (rows.isEmpty) return const UserSettings();
+    return UserSettings.fromJsonString(rows.first['data'] as String);
+  }
+
+  Future<void> saveSettings(UserSettings settings) async {
+    final db = await _database;
+    await db.insert(
+      'user_settings',
+      {'user_id': _uid, 'data': settings.toJsonString()},
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
     changes.value++;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +15,7 @@ import 'screens/profile_screen.dart';
 import 'screens/reports_screen.dart';
 import 'services/auth_service.dart';
 import 'services/password_hasher.dart';
+import 'services/reminder_service.dart';
 import 'services/session_manager.dart';
 
 Future<void> main() async {
@@ -69,6 +72,43 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  Timer? _reminderDebounce;
+
+  @override
+  void initState() {
+    super.initState();
+    final reminders = ReminderService.instance;
+    reminders.tapped.addListener(_openFromReminder);
+    AppDatabase.instance.changes.addListener(_scheduleReminderRefresh);
+    // Reminders depend on the plan and today's meals, so rebuild them now
+    // and whenever meals, plans or settings change.
+    reminders.refresh().then((_) => _openFromReminder());
+  }
+
+  @override
+  void dispose() {
+    _reminderDebounce?.cancel();
+    ReminderService.instance.tapped.removeListener(_openFromReminder);
+    AppDatabase.instance.changes.removeListener(_scheduleReminderRefresh);
+    // Logged out: don't show this user's reminders to the next person.
+    ReminderService.instance.cancelAll();
+    super.dispose();
+  }
+
+  void _scheduleReminderRefresh() {
+    _reminderDebounce?.cancel();
+    _reminderDebounce = Timer(const Duration(seconds: 1), () {
+      if (mounted) ReminderService.instance.refresh();
+    });
+  }
+
+  /// A tapped reminder opens the Log tab, or the Plan tab for "plan tomorrow".
+  void _openFromReminder() {
+    final payload = ReminderService.instance.tapped.value;
+    if (payload == null || !mounted) return;
+    ReminderService.instance.tapped.value = null;
+    setState(() => _index = payload == 'plan' ? 1 : 0);
+  }
 
   @override
   Widget build(BuildContext context) {

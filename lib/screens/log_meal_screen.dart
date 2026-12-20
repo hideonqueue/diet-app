@@ -8,9 +8,17 @@ import '../data/app_database.dart';
 import '../models/account.dart';
 import '../models/food_item.dart';
 import '../models/meal_log.dart';
+import '../models/user_settings.dart';
 import '../services/calorie_calculator.dart';
+import '../services/dietary_checker.dart';
 import '../services/food_recognition_service.dart';
+import '../services/goal_calculator.dart';
+import '../services/recommendation_service.dart';
+import 'dietary_widgets.dart';
 import 'food_comparison_screen.dart';
+import 'preferences_screen.dart';
+import 'variety_comparison_screen.dart';
+import 'voice_log_screen.dart';
 
 class LogMealScreen extends StatefulWidget {
   const LogMealScreen({super.key, required this.user});
@@ -41,6 +49,84 @@ class _LogMealScreenState extends State<LogMealScreen> {
 
   late Future<List<FoodItem>> _foods =
       AppDatabase.instance.searchFoods('');
+
+  // The user's allergies, diet and conditions, and their settings.
+  DietaryChecker _checker = DietaryChecker(null);
+  UserSettings _settings = const UserSettings();
+  List<Recommendation> _recommendations = const [];
+  MealType _recommendedMeal = MealType.lunch;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPersonalData();
+    AppDatabase.instance.changes.addListener(_loadPersonalData);
+  }
+
+  /// Reloads the profile, settings and recommendations. Runs again whenever
+  /// a meal, the profile or the settings change.
+  Future<void> _loadPersonalData() async {
+    final db = AppDatabase.instance;
+    try {
+      final profile = await db.getProfile();
+      final settings = await db.getSettings();
+      final checker = DietaryChecker(profile);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final recentLogs = await db.getLogsBetween(
+          today.subtract(const Duration(days: 3)),
+          today.add(const Duration(days: 1)));
+      final eatenToday = recentLogs
+          .where((l) => !l.loggedAt.isBefore(today))
+          .fold<double>(0, (sum, l) => sum + l.calories);
+      final goal = profile == null
+          ? CalorieCalculator.defaultDailyGoal
+          : GoalCalculator.calculate(profile).calorieGoal;
+      final meal = RecommendationService.mealFor(now);
+      final recommendations = settings.showRecommendations
+          ? RecommendationService.recommend(
+              foods: await db.searchFoods(''),
+              checker: checker,
+              settings: settings,
+              remainingCalories: goal - eatenToday,
+              meal: meal,
+              recentFoodNames: {for (final l in recentLogs) l.foodName},
+            )
+          : const <Recommendation>[];
+      if (!mounted) return;
+      setState(() {
+        _checker = checker;
+        _settings = settings;
+        _recommendations = recommendations;
+        _recommendedMeal = meal;
+      });
+    } catch (e) {
+      debugPrint('Could not load profile for recommendations: $e');
+    }
+  }
+
+  Future<void> _hideRecommendation(FoodItem food) async {
+    await AppDatabase.instance.saveSettings(
+        _settings.copyWith(hiddenFoods: {..._settings.hiddenFoods, food.name}));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text("${food.name} won't be suggested again"),
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () => AppDatabase.instance.saveSettings(_settings.copyWith(
+            hiddenFoods: {..._settings.hiddenFoods}..remove(food.name))),
+      ),
+    ));
+  }
+
+  void _openPreferences() => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PreferencesScreen()));
+
+  void _openVoiceLog() => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const VoiceLogScreen()));
+
+  void _openVarietyComparison() => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const VarietyComparisonScreen()));
 
   // The AI's confidence (0 to 1) as a whole percentage. Copes with the value
   // arriving as text or missing, instead of crashing the screen.
@@ -159,14 +245,19 @@ class _LogMealScreenState extends State<LogMealScreen> {
 
   @override
   void dispose() {
+    AppDatabase.instance.changes.removeListener(_loadPersonalData);
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _openLogDialog(FoodItem food) async {
+    final ok = await confirmFoodWarnings(
+        context, food.name, _checker.check(food), action: 'Log anyway');
+    if (!ok || !mounted) return;
+
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _LogDialog(food: food),
+      builder: (_) => LogFoodDialog(food: food),
     );
 
     if (saved == true && mounted) {
@@ -194,6 +285,13 @@ class _LogMealScreenState extends State<LogMealScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Log a Meal'),
+        actions: [
+          IconButton(
+            tooltip: 'Log by voice',
+            icon: const Icon(Icons.mic),
+            onPressed: _openVoiceLog,
+          ),
+        ],
       ),
       body: FutureBuilder<List<FoodItem>>(
         future: _foods,
@@ -207,7 +305,12 @@ class _LogMealScreenState extends State<LogMealScreen> {
             );
           }
 
-          final foods = snap.data ?? [];
+          // Foods to avoid are hidden, or shown with a warning.
+          final foods = [
+            for (final food in snap.data ?? <FoodItem>[])
+              if (!_settings.hideAvoidFoods || !_checker.shouldAvoid(food)) food,
+          ];
+          final hiddenCount = (snap.data?.length ?? 0) - foods.length;
 
           return ListView(
             padding: const EdgeInsets.only(bottom: 20),
@@ -235,6 +338,24 @@ class _LogMealScreenState extends State<LogMealScreen> {
                   ],
                 ),
               ),
+
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: OutlinedButton.icon(
+                  onPressed: _openVoiceLog,
+                  icon: const Icon(Icons.mic),
+                  label: const Text('Say what you ate'),
+                ),
+              ),
+
+              if (_settings.showRecommendations && _recommendations.isNotEmpty)
+                _RecommendationsCard(
+                  meal: _recommendedMeal,
+                  recommendations: _recommendations,
+                  onLog: _openLogDialog,
+                  onHide: _hideRecommendation,
+                  onCustomise: _openPreferences,
+                ),
 
               // Image preview and AI recognition
               if (_selectedImage != null)
@@ -381,6 +502,8 @@ class _LogMealScreenState extends State<LogMealScreen> {
                                     'Fat: '
                                     '${formatGrams(_matchedFood!.fatG)}',
                                   ),
+                                  FoodWarningBox(
+                                      warnings: _checker.check(_matchedFood!)),
                                   const SizedBox(height: 12),
                                   SizedBox(
                                     width: double.infinity,
@@ -395,7 +518,11 @@ class _LogMealScreenState extends State<LogMealScreen> {
                               ),
                             ),
                           )
-                        else
+                        else ...[
+                          FoodWarningBox(
+                            warnings: _checker.checkNamed(
+                                '${_recognizedFood!['food_name'] ?? ''}'),
+                          ),
                           Card(
                             child: const Padding(
                               padding: EdgeInsets.all(12),
@@ -425,18 +552,33 @@ class _LogMealScreenState extends State<LogMealScreen> {
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ],
                   ),
                 ),
 
-              // Compare Foods (US24)
+              // Compare Foods (US24) and AI variety comparison
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: OutlinedButton.icon(
-                  onPressed: _openCompareFoods,
-                  icon: const Icon(Icons.compare_arrows),
-                  label: const Text('Compare Foods'),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _openCompareFoods,
+                        icon: const Icon(Icons.compare_arrows),
+                        label: const Text('Compare Foods'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _openVarietyComparison,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: const Text('Compare Varieties'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -459,6 +601,16 @@ class _LogMealScreenState extends State<LogMealScreen> {
                 ),
               ),
 
+              if (hiddenCount > 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    '$hiddenCount food${hiddenCount == 1 ? '' : 's'} hidden '
+                    'because of your allergies or diet.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+
               // Food database
               if (foods.isEmpty)
                 const Padding(
@@ -469,18 +621,30 @@ class _LogMealScreenState extends State<LogMealScreen> {
                 )
               else
                 ...foods.map((food) {
+                  final warnings = _checker.check(food);
                   return Column(
                     children: [
                       ListTile(
                         title: Text(food.name),
-                        subtitle: Text(
-                          '${food.serving} · '
-                          'P ${formatGrams(food.proteinG)}'
-                          ' · C ${formatGrams(food.carbsG)}'
-                          ' · F ${formatGrams(food.fatG)}',
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${food.serving} · '
+                              'P ${formatGrams(food.proteinG)}'
+                              ' · C ${formatGrams(food.carbsG)}'
+                              ' · F ${formatGrams(food.fatG)}',
+                            ),
+                            FoodWarningText(warnings: warnings),
+                          ],
                         ),
-                        trailing: Text(
-                          '${food.caloriesPerServing.round()} kcal',
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FoodWarningIcon(warnings: warnings),
+                            const SizedBox(width: 6),
+                            Text('${food.caloriesPerServing.round()} kcal'),
+                          ],
                         ),
                         onTap: () => _openLogDialog(food),
                       ),
@@ -496,21 +660,100 @@ class _LogMealScreenState extends State<LogMealScreen> {
   }
 }
 
-class _LogDialog extends StatefulWidget {
-  const _LogDialog({required this.food});
+/// "Recommended for lunch": foods that suit the user's restrictions,
+/// remaining calories and recommendation settings.
+class _RecommendationsCard extends StatelessWidget {
+  const _RecommendationsCard({
+    required this.meal,
+    required this.recommendations,
+    required this.onLog,
+    required this.onHide,
+    required this.onCustomise,
+  });
 
-  final FoodItem food;
+  final MealType meal;
+  final List<Recommendation> recommendations;
+  final ValueChanged<FoodItem> onLog;
+  final ValueChanged<FoodItem> onHide;
+  final VoidCallback onCustomise;
 
   @override
-  State<_LogDialog> createState() => _LogDialogState();
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.recommend_outlined),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Recommended for ${meal.label.toLowerCase()}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onCustomise,
+                    icon: const Icon(Icons.tune, size: 18),
+                    label: const Text('Customise'),
+                  ),
+                ],
+              ),
+            ),
+            for (final r in recommendations)
+              ListTile(
+                dense: true,
+                title: Text(r.food.name),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(r.reason),
+                    FoodWarningText(warnings: r.warnings),
+                  ],
+                ),
+                onTap: () => onLog(r.food),
+                trailing: IconButton(
+                  tooltip: 'Not for me',
+                  icon: const Icon(Icons.thumb_down_alt_outlined, size: 20),
+                  onPressed: () => onHide(r.food),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _LogDialogState extends State<_LogDialog> {
-  double _servings = 1;
+/// Asks for servings, meal and date, then logs [food]. Pops true when saved.
+class LogFoodDialog extends StatefulWidget {
+  const LogFoodDialog({
+    super.key,
+    required this.food,
+    this.initialServings = 1,
+    this.initialMealType,
+  });
+
+  final FoodItem food;
+  final double initialServings;
+  final MealType? initialMealType;
+
+  @override
+  State<LogFoodDialog> createState() => _LogFoodDialogState();
+}
+
+class _LogFoodDialogState extends State<LogFoodDialog> {
+  late double _servings = widget.initialServings;
   DateTime _date = DateTime.now();
   bool _saving = false;
 
-  late MealType _mealType = _guessMealType();
+  late MealType _mealType = widget.initialMealType ?? _guessMealType();
 
   MealType _guessMealType() {
     final hour = DateTime.now().hour;
@@ -604,7 +847,8 @@ class _LogDialogState extends State<_LogDialog> {
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
                   onPressed: _servings > 0.5
-                      ? () => setState(() => _servings -= 0.5)
+                      ? () => setState(() => _servings =
+                          (_servings - 0.5).clamp(0.5, double.infinity))
                       : null,
                 ),
                 Text(_servings.toString()),
@@ -665,4 +909,32 @@ class _LogDialogState extends State<_LogDialog> {
       ],
     );
   }
+}
+
+/// Alerts about allergies or diet if needed, then opens [LogFoodDialog].
+/// Returns true when the meal was logged.
+Future<bool> logFoodWithChecks(
+  BuildContext context,
+  FoodItem food,
+  DietaryChecker checker, {
+  double initialServings = 1,
+  MealType? initialMealType,
+}) async {
+  final ok = await confirmFoodWarnings(context, food.name, checker.check(food),
+      action: 'Log anyway');
+  if (!ok || !context.mounted) return false;
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => LogFoodDialog(
+      food: food,
+      initialServings: initialServings,
+      initialMealType: initialMealType,
+    ),
+  );
+  if (saved == true && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${food.name} logged')),
+    );
+  }
+  return saved == true;
 }

@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../models/ai_results.dart';
+
 /// A food recognition failure, with a message that can be shown to the user.
 class FoodRecognitionException implements Exception {
   const FoodRecognitionException(this.message);
@@ -14,6 +16,8 @@ class FoodRecognitionException implements Exception {
   String toString() => message;
 }
 
+/// Talks to the app's AI backend: photo recognition, comparing dish
+/// varieties and understanding a spoken meal.
 class FoodRecognitionService {
   FoodRecognitionService({this.client, this.timeout = defaultTimeout});
 
@@ -37,9 +41,51 @@ class FoodRecognitionService {
     return send(request);
   }
 
-  /// Sends [request] and reads the reply. Split out so tests can call it
-  /// without a real image file.
+  /// Asks the AI for the common Singapore varieties of [dish] with their
+  /// nutrition. [candidates] are the app's food names, so known varieties
+  /// can be linked. Only the restrictions are sent, never who the user is.
+  Future<VarietyComparison> compareVarieties(
+    String dish, {
+    List<String> candidates = const [],
+    List<String> allergens = const [],
+    String? diet,
+    List<String> conditions = const [],
+  }) async {
+    final data = await sendForJson(_jsonRequest('/compare-varieties', {
+      'dish': dish,
+      'candidates': candidates,
+      'allergens': allergens,
+      'diet': diet,
+      'conditions': conditions,
+    }));
+    return VarietyComparison.fromJson(data);
+  }
+
+  /// Turns what the user said (or typed) into foods and servings.
+  Future<ParsedMeal> parseMeal(String text,
+      {List<String> candidates = const []}) async {
+    final data = await sendForJson(
+        _jsonRequest('/parse-meal', {'text': text, 'candidates': candidates}));
+    return ParsedMeal.fromJson(data);
+  }
+
+  http.Request _jsonRequest(String path, Map<String, Object?> body) =>
+      http.Request('POST', Uri.parse('$baseUrl$path'))
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode(body);
+
+  /// Sends [request] and reads the recognised food from the reply. Split out
+  /// so tests can call it without a real image file.
   Future<Map<String, dynamic>> send(http.BaseRequest request) async {
+    final data = await sendForJson(request);
+    final food = data['food'];
+    if (food is Map<String, dynamic>) return food;
+    throw const FoodRecognitionException(_unreadableMessage);
+  }
+
+  /// Sends [request] and returns the JSON reply, or throws a
+  /// [FoodRecognitionException] with a message for the user.
+  Future<Map<String, dynamic>> sendForJson(http.BaseRequest request) async {
     final http.Response response;
     try {
       final client = this.client;
@@ -68,10 +114,13 @@ class FoodRecognitionService {
     }
 
     if (response.statusCode == 200) {
-      final food = data is Map<String, dynamic> ? data['food'] : null;
-      if (food is Map<String, dynamic>) return food;
+      if (data is Map<String, dynamic>) return data;
+      throw const FoodRecognitionException(_unreadableMessage);
+    }
+    if (response.statusCode == 404) {
+      // An older backend that doesn't have this feature yet.
       throw const FoodRecognitionException(
-        'The food recognition server sent back an answer the app could not read.',
+        'The AI server does not support this yet. It may need to be updated.',
       );
     }
 
@@ -84,6 +133,9 @@ class FoodRecognitionService {
       '(error ${response.statusCode}). Please try again in a minute.',
     );
   }
+
+  static const _unreadableMessage =
+      'The food recognition server sent back an answer the app could not read.';
 
   static const _offlineMessage =
       'Could not reach the food recognition server. '

@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
 import '../models/account.dart';
+import '../models/dietary.dart';
 import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/goal_calculator.dart';
 import 'logout_dialog.dart';
+import 'preferences_screen.dart';
 
 /// Dietary profile (Feature 2) and the personal goals worked out from it
 /// (Feature 6). Saved on the device only.
@@ -31,6 +33,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   ActivityLevel _activity = ActivityLevel.light;
   GoalType _goal = GoalType.maintain;
   DietaryPreference _diet = DietaryPreference.none;
+  Set<Allergen> _allergens = {};
+  Set<MedicalCondition> _conditions = {};
 
   bool _loading = true;
   GoalPlan? _plan;
@@ -63,6 +67,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _activity = p.activity;
         _goal = p.goal;
         _diet = p.dietaryPreference;
+        _allergens = {...p.allergens};
+        _conditions = {...p.conditions};
         _plan = GoalCalculator.calculate(p);
       }
       _loading = false;
@@ -87,6 +93,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       goal: _goal,
       dietaryPreference: _diet,
       allergies: _allergies.text.trim(),
+      allergens: _allergens,
+      conditions: _conditions,
     );
     await AppDatabase.instance.saveProfile(profile);
     if (!mounted) return;
@@ -104,6 +112,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: const Text('Profile & Goals'),
         actions: [
+          IconButton(
+            tooltip: 'Recommendations and reminders',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const PreferencesScreen())),
+          ),
           IconButton(
             tooltip: 'Log out',
             icon: const Icon(Icons.logout),
@@ -231,14 +245,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 24),
+                  Text('Allergies', style: textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Foods with these are hidden or flagged, and you get an '
+                    'alert before logging or planning them.',
+                    style: textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final a in Allergen.values)
+                        FilterChip(
+                          label: Text(a.label),
+                          selected: _allergens.contains(a),
+                          onSelected: (on) => setState(() =>
+                              on ? _allergens.add(a) : _allergens.remove(a)),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _allergies,
                     decoration: const InputDecoration(
-                      labelText: 'Allergies or foods to avoid (optional)',
-                      hintText: 'e.g. peanuts, shellfish',
+                      labelText: 'Other foods to avoid (optional)',
+                      hintText: 'e.g. durian, coriander, beef',
+                      helperText: 'Separate with commas',
                       border: OutlineInputBorder(),
                     ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text('Medical conditions', style: textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Foods that are usually high in sugar, salt, fat or protein '
+                    'get a caution for the conditions you pick.',
+                    style: textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final c in MedicalCondition.values)
+                        FilterChip(
+                          label: Text(c.label),
+                          selected: _conditions.contains(c),
+                          onSelected: (on) => setState(() =>
+                              on ? _conditions.add(c) : _conditions.remove(c)),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(

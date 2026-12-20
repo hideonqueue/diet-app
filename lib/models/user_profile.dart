@@ -1,5 +1,7 @@
 // The user's dietary profile (Feature 2). Stored on the device only.
 
+import 'dietary.dart';
+
 enum Sex { male, female }
 
 enum ActivityLevel { sedentary, light, moderate, active, veryActive }
@@ -80,7 +82,16 @@ class UserProfile {
   final ActivityLevel activity;
   final GoalType goal;
   final DietaryPreference dietaryPreference;
-  final String allergies; // free text, kept for the recommendation feature
+
+  /// Other foods or ingredients to avoid, as free text (e.g. "durian, coriander").
+  /// Matched against food names, and words like "prawns" also count as an
+  /// allergen (see DietaryChecker).
+  final String allergies;
+
+  /// Allergies picked from the common list.
+  final Set<Allergen> allergens;
+
+  final Set<MedicalCondition> conditions;
 
   const UserProfile({
     required this.age,
@@ -91,6 +102,8 @@ class UserProfile {
     required this.goal,
     this.dietaryPreference = DietaryPreference.none,
     this.allergies = '',
+    this.allergens = const {},
+    this.conditions = const {},
   });
 
   /// user_id is added by AppDatabase (it knows who is logged in).
@@ -103,6 +116,8 @@ class UserProfile {
     'goal': goal.name,
     'dietary_preference': dietaryPreference.name,
     'allergies': allergies,
+    'allergens': encodeEnumSet(allergens),
+    'medical_conditions': encodeEnumSet(conditions),
   };
 
   factory UserProfile.fromMap(Map<String, Object?> m) => UserProfile(
@@ -116,5 +131,7 @@ class UserProfile {
       m['dietary_preference'] as String,
     ),
     allergies: (m['allergies'] as String?) ?? '',
+    allergens: decodeEnumSet(m['allergens'], Allergen.values),
+    conditions: decodeEnumSet(m['medical_conditions'], MedicalCondition.values),
   );
 }
