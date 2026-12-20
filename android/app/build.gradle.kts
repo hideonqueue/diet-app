@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.diet_app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs 37 or later.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
