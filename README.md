@@ -18,6 +18,12 @@ The application focuses on making nutrition tracking more accessible through Sin
 
 Users create an account, record and plan meals, monitor calories and macronutrients, and review their nutritional progress. Each user's meals and profile are kept separate.
 
+The app also knows about allergies, halal, vegetarian and vegan diets, and common medical conditions, so it can warn about foods before they are logged or planned. It can suggest what to eat next, remind users at meal times, log food by voice, and compare the many varieties of a Singapore dish with AI.
+
+### 🎨 Design
+
+The look comes from the kopitiam: pandan green, kaya yellow and chilli red on tile white, with deep green ink for text. Headings use Bricolage Grotesque and body text uses Instrument Sans (both bundled in `assets/fonts`, Open Font License). The Today screen shows the day as a hawker melamine plate, and each meal keeps the same colour on the plate, in the meal plan and in reports. The theme lives in `lib/theme/app_theme.dart`.
+
 ## ✨ Features
 
 ### 👥 User Accounts
@@ -149,45 +155,42 @@ Only the user's restrictions (allergens, diet, conditions) are sent to the AI, n
 
 ## 📱 Screenshots
 
-### Main Application
+### Today
 
-| Home | Meal Logging |
-|---|---|
-| ![Home](screenshots/home.jpg) | ![Meal Logging](screenshots/meal_logging.jpg) |
-
-| AI Food Recognition | Nutrition Report |
-|---|---|
-| ![Food Recognition](screenshots/food_recognition.jpg) | ![Nutrition Report](screenshots/nutrition_report.jpg) |
-
-| Profile |
-|---|
-| ![Profile](screenshots/profile.jpg) |
-
-### User Accounts
-
-| Login | Logout |
-|---|---|
-| ![Login](screenshots/login.png) | ![Logout](screenshots/logout.png) |
-
-| Registration |
-|---|
-| ![Register](screenshots/register.png) |
-
-### User Roles
-
-| Normal User | Premium User | Admin |
+| Today's plate | Food search with alerts | Allergy alert |
 |---|---|---|
-| ![Normal User](screenshots/normaluser.png) | ![Premium User](screenshots/premiumuser.png) | ![Admin User](screenshots/adminuser.png) |
+| ![Today](screenshots/today.jpg) | ![Food search](screenshots/food_search.jpg) | ![Allergy alert](screenshots/allergy_alert.jpg) |
 
-### Meal Planning
+The plate's ring fills with each meal in its own colour, with calories left in the middle and protein, carbs and fat beside it. Foods that clash with your allergies or diet are marked in red, and health cautions in orange.
 
-| Main Screen | Edit Plan |
+### AI Features
+
+| Log by voice | Compare varieties | Photo recognition |
+|---|---|---|
+| ![Voice logging](screenshots/voice_logging.jpg) | ![Compare varieties](screenshots/compare_varieties.jpg) | ![Food recognition](screenshots/food_recognition.jpg) |
+
+### Meal Planning and Reports
+
+| Meal plan with food alert | Daily report | Monthly report |
+|---|---|---|
+| ![Meal plan](screenshots/meal_plan.jpg) | ![Daily report](screenshots/reports_daily.jpg) | ![Monthly report](screenshots/reports_monthly.jpg) |
+
+### Profile and Settings
+
+| Goals | Allergies and conditions | Recommendations | Reminders |
+|---|---|---|---|
+| ![Profile](screenshots/profile.jpg) | ![Allergies and conditions](screenshots/profile_diet.jpg) | ![Recommendation settings](screenshots/recommendation_settings.jpg) | ![Reminders](screenshots/reminders.jpg) |
+
+### Accounts and Premium
+
+| Intro | Login | Register |
+|---|---|---|
+| ![Intro](screenshots/intro.jpg) | ![Login](screenshots/login.jpg) | ![Register](screenshots/register.jpg) |
+
+| Compare foods (Premium) | Admin home |
 |---|---|
-| ![Meal Planning Main](screenshots/meal_planning_main.png) | ![Meal Planning Edit](screenshots/meal_planning_edit.png) |
+| ![Compare foods](screenshots/compare_foods.jpg) | ![Admin home](screenshots/admin.jpg) |
 
-| Search Meals | Meal Plan Summary |
-|---|---|
-| ![Meal Planning Search](screenshots/meal_planning_search.png) | ![Meal Planning Summary](screenshots/meal_planning_summary.png) | 
 ---
 
 ## 🚀 Getting Started
@@ -308,7 +311,7 @@ The Flutter application is configured to communicate with the deployed productio
 flutter test
 ```
 
-This runs the calorie and goal calculators, the food data checks, the food comparison service, the account tests (register, login, roles) and the tests that keep each user's data separate. No emulator is needed.
+This runs the calorie and goal calculators, the food data checks, the food comparison service, the account tests (register, login, roles), the tests that keep each user's data separate, the allergy and diet checks, recommendations, reminder scheduling, settings, and the AI voice and variety screens (with a fake server). No emulator is needed.
 
 ---
 
@@ -318,13 +321,21 @@ This runs the calorie and goal calculators, the food data checks, the food compa
 lib/
   main.dart              App start-up and bottom navigation
   dev_seed.dart          Demo accounts (debug builds only)
-  data/                  SQLite database, seed foods, user repository
-  models/                Food, meal log, planned meal, comparison, profile, account
-  services/              Calculators, reports, food comparison, AI recognition,
+  data/                  SQLite database, seed foods, food tags (allergens,
+                         meat, salt, sugar), user repository
+  models/                Food, meal log, planned meal, comparison, profile,
+                         allergies and conditions, settings, AI results, account
+  services/              Calculators, reports, food comparison, AI client,
+                         dietary checker, recommendations, reminders,
                          auth_service, password_hasher, session_manager
-  screens/               Intro, log meal, meal planning, food comparison,
-                         reports, profile, login, register, admin home
-backend/                 FastAPI service for AI food recognition
+  screens/               Intro, today (log meal), voice logging, variety
+                         comparison, meal planning, food comparison, reports,
+                         profile, recommendations and reminders, login,
+                         register, admin home
+  theme/                 Colours, fonts and component styles
+assets/fonts/            Bricolage Grotesque and Instrument Sans
+backend/                 FastAPI service: photo recognition, variety
+                         comparison and meal parsing with Gemini
 test/                    Unit tests
 ```
 
@@ -416,6 +427,14 @@ build/app/outputs/flutter-apk/app-release.apk
 - [x] Production backend deployment on Render
 - [x] Flutter integration with the deployed cloud backend
 - [x] Android release APK generation
+- [x] Allergies, halal / vegetarian / vegan diets and medical conditions, with food alerts
+- [x] Food lists that flag or hide foods to avoid
+- [x] Allergy and diet alerts on the meal plan
+- [x] Personalised, customisable food recommendations
+- [x] Meal reminder notifications with planned food and allergy alerts
+- [x] AI comparison of Singapore dish varieties
+- [x] Voice food logging with AI
+- [x] Kopitiam-inspired redesign with the Today plate
 
 ### 🔄 Planned Improvements
 
@@ -427,7 +446,6 @@ build/app/outputs/flutter-apk/app-release.apk
 - [ ] Ability to add custom foods
 - [ ] Ability to edit logged meals
 - [ ] Data export and backup
-- [ ] Personalised food recommendations
 - [ ] Cloud synchronisation, so an account works across devices
 - [ ] Premium-only features (weekly meal plans, grocery list, PDF export), in addition to food comparison
 - [ ] Admin tools (manage users, manage food data)
